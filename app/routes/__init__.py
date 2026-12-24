@@ -10,6 +10,7 @@ from app.routes.donor import donor_bp
 from app.routes.patient import patient_bp
 from app.routes.requests import request_bp
 from app.routes.admin import admin_bp
+from app.routes.mobile_api import mobile_api_bp
 
 
 def register_blueprints(app: Flask) -> None:
@@ -24,3 +25,4 @@ def register_blueprints(app: Flask) -> None:
     app.register_blueprint(patient_bp)
     app.register_blueprint(request_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(mobile_api_bp)
