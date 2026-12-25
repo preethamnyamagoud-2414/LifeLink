@@ -111,12 +111,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 body: JSON.stringify({ is_available: isAvailable, csrf_token: csrfToken })
             })
-                .then(res => res.json())
-                .then(data => {
-                    showToast(data.message || (isAvailable ? 'Status: AVAILABLE for urgent calls' : 'Status: Alerts paused'));
+                .then(res => res.json().then(data => ({ ok: res.ok, data })))
+                .then(({ ok, data }) => {
+                    if (!ok || !data.success) {
+                        availabilityCheckbox.checked = !isAvailable;
+                        availabilityStatusPill.className = 'badge badge-neutral';
+                        availabilityStatusPill.innerHTML = '<i data-lucide="moon"></i> Currently Unavailable';
+                        if (window.lucide) window.lucide.createIcons();
+                        showToast(data.message || 'Unable to update availability.', 'error');
+                        return;
+                    }
+                    const confirmed = Boolean(data.is_available);
+                    availabilityCheckbox.checked = confirmed;
+                    if (confirmed) {
+                        availabilityStatusPill.className = 'badge badge-success';
+                        availabilityStatusPill.innerHTML = '<span class="pulse-dot"></span> Available for Emergency Requests';
+                    } else {
+                        availabilityStatusPill.className = 'badge badge-neutral';
+                        availabilityStatusPill.innerHTML = '<i data-lucide="moon"></i> Currently Unavailable';
+                        if (window.lucide) window.lucide.createIcons();
+                    }
+                    showToast(data.message || (confirmed ? 'Available for Emergency Requests' : 'Currently Unavailable'));
                 })
                 .catch(() => {
-                    showToast(isAvailable ? 'Status: AVAILABLE for urgent transfusion calls (Local Mode)' : 'Status: Donor alerts paused (Local Mode)');
+                    availabilityCheckbox.checked = !isAvailable;
+                    showToast('Network error updating availability. Please retry.', 'error');
                 });
         });
     }

@@ -133,9 +133,19 @@ class Donor:
 
     @staticmethod
     def set_availability(user_id: int, is_available: bool) -> bool:
-        """Toggles a donor's emergency dispatch availability state."""
+        """
+        Toggles a donor's emergency dispatch availability state.
+        Returns True if the donor profile exists and was updated/verified, False otherwise.
+        """
+        existing = execute_query(
+            "SELECT id FROM donor_profiles WHERE user_id = %s LIMIT 1;",
+            (user_id,),
+            fetchone=True,
+        )
+        if not existing:
+            return False
         query = "UPDATE donor_profiles SET is_available = %s WHERE user_id = %s;"
-        execute_query(query, (is_available, user_id), commit=True)
+        execute_query(query, (bool(is_available), user_id), commit=True)
         return True
 
     @staticmethod
@@ -420,7 +430,7 @@ class Donor:
             SELECT 
                 d.id, d.user_id, d.blood_group, d.city, d.district, d.state,
                 d.is_available, d.total_donations, d.last_donation_date,
-                d.contact_preference, d.is_demo,
+                d.contact_preference, d.medical_notes, d.is_demo,
                 u.full_name, u.is_verified
                 {village_select}
                 {gps_select}
@@ -434,6 +444,16 @@ class Donor:
 
         sanitized_donors: List[Dict[str, Any]] = []
         for donor in raw_donors:
+            # For emergency available-only searches, exclude donors who explicitly revoked consent
+            if available_only and donor.get("medical_notes"):
+                try:
+                    import json as _json
+                    parsed_notes = _json.loads(donor["medical_notes"])
+                    if isinstance(parsed_notes, dict) and parsed_notes.get("consent") is False:
+                        continue
+                except Exception:
+                    pass
+
             name_parts = (donor.get("full_name") or "Donor").split()
             masked_name = f"{name_parts[0]} {name_parts[-1][0]}." if len(name_parts) > 1 else name_parts[0]
 

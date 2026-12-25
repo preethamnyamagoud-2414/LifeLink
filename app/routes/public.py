@@ -537,21 +537,35 @@ def api_donor_profile():
             )
             donor = Donor.find_by_user_id(user_id)
 
-    is_eligible, message, eligibility_status = check_eligibility(
-        birth_date=dob or (donor.get("date_of_birth") if donor else None),
-        weight_kg=weight_kg or (float(donor.get("weight_kg", 55.0)) if donor else 55.0),
-        last_donation=donor.get("last_donation_date") if donor else None,
-        gender=gender or (donor.get("gender") if donor else None),
-        screening_answers=answers,
-        medical_notes=notes_json
-    )
+    from app.services.donor_service import evaluate_donor_availability
+    if db_ok and donor:
+        can_enable, block_reasons, eligibility_status = evaluate_donor_availability(donor)
+        if bool(donor.get("is_available")) and not can_enable:
+            Donor.set_availability(user_id, False)
+            donor["is_available"] = False
+    else:
+        _, _, eligibility_status = check_eligibility(
+            birth_date=dob or (donor.get("date_of_birth") if donor else None),
+            weight_kg=weight_kg or (float(donor.get("weight_kg", 55.0)) if donor else 55.0),
+            last_donation=donor.get("last_donation_date") if donor else None,
+            gender=gender or (donor.get("gender") if donor else None),
+            screening_answers=answers,
+            medical_notes=notes_json,
+            consent=consent,
+        )
+        can_enable = bool(eligibility_status.get("can_enable_availability"))
+        block_reasons = list(eligibility_status.get("availability_block_reasons") or [])
 
     return jsonify({
         "success": True,
         "message": "Health screening questionnaire updated successfully.",
+        "can_enable_availability": can_enable,
+        "availability_block_reasons": block_reasons,
         "donor": {
             **(donor or {}),
-            "eligibility": eligibility_status
+            "eligibility": eligibility_status,
+            "can_enable_availability": can_enable,
+            "availability_block_reasons": block_reasons,
         }
     })
 

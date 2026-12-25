@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional
 from flask import Blueprint, current_app, jsonify, request, session
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
+from app.database.connection import is_db_online
 from app.extensions import execute_query, test_db_connection
 from app.models.blood_request import BloodRequest
 from app.models.donor import Donor
@@ -31,7 +32,12 @@ from app.models.response import RequestResponse
 from app.models.user import User
 from app.routes.public import FALLBACK_DEMO_DONORS
 from app.routes.requests import dispatch_emergency_notifications
-from app.services.donor_service import DONOR_SCREENING_QUESTIONS, check_eligibility
+from app.services.donor_service import (
+    DONOR_SCREENING_QUESTIONS,
+    check_eligibility,
+    evaluate_donor_availability,
+    parse_screening_metadata,
+)
 from app.services.location_service import (
     ALLOWED_RADIUS_KM,
     HOSPITAL_VERIFICATION_DISCLAIMER,
@@ -101,7 +107,9 @@ def verify_mobile_token(token: str) -> Optional[Dict[str, Any]]:
 
 
 def _get_authenticated_user() -> Optional[Dict[str, Any]]:
-    """Resolves the authenticated user from Authorization Bearer header or session."""
+    """Resolves the authenticated user from Authorization Bearer header or session.
+    Uses lightweight per-request is_db_online() (single g.db connection, no SHOW TABLES).
+    """
     auth_header = request.headers.get("Authorization", "")
     if auth_header.startswith("Bearer "):
         raw_token = auth_header[7:].strip()
@@ -109,8 +117,7 @@ def _get_authenticated_user() -> Optional[Dict[str, Any]]:
         if not payload:
             return None
         uid = int(payload["uid"])
-        db_ok, _, _ = test_db_connection()
-        if db_ok:
+        if is_db_online():
             user = User.find_by_id(uid)
             if user and user.get("is_active", True):
                 return user
@@ -132,8 +139,7 @@ def _get_authenticated_user() -> Optional[Dict[str, Any]]:
     uid = session.get("user_id")
     if not uid:
         return None
-    db_ok, _, _ = test_db_connection()
-    if db_ok:
+    if is_db_online():
         user = User.find_by_id(int(uid))
         if user and user.get("is_active", True):
             return user
@@ -451,8 +457,12 @@ def mobile_register():
                 medical_notes=notes_json,
             )
             donor_obj = Donor.find_by_user_id(user_id)
+            can_enable, _, eligibility = evaluate_donor_availability(donor_obj)
+            if donor_obj and not can_enable:
+                Donor.set_availability(user_id, False)
+                donor_obj["is_available"] = False
         else:
-            donor_obj = {
+            eval_obj = {
                 "user_id": user_id,
                 "blood_group": blood_group,
                 "gender": gender,
@@ -461,17 +471,12 @@ def mobile_register():
                 "city": city,
                 "district": district,
                 "state": state,
-                "is_available": True,
+                "last_donation_date": last_donation,
+                "medical_notes": notes_json,
                 "total_donations": 0,
             }
-        _, _, eligibility = check_eligibility(
-            birth_date=dob,
-            weight_kg=weight_kg,
-            last_donation=last_donation,
-            gender=gender,
-            screening_answers=answers,
-            medical_notes=notes_json,
-        )
+            can_enable, _, eligibility = evaluate_donor_availability(eval_obj)
+            donor_obj = {**eval_obj, "is_available": can_enable}
 
     token = create_mobile_token(user)
     return jsonify(_json_safe({
@@ -875,19 +880,19 @@ def mobile_donor_dashboard():
     user_id = user["id"]
     donor = Donor.find_by_user_id(user_id)
     profile_completion = Donor.calculate_profile_completion(donor)
-    eligibility: Dict[str, Any] = {}
+    can_enable, block_reasons, eligibility = evaluate_donor_availability(donor)
     recent_requests: List[Dict[str, Any]] = []
     responded_requests: List[Dict[str, Any]] = []
     notifications: List[Dict[str, Any]] = []
 
     if donor:
-        _, _, eligibility = check_eligibility(
-            birth_date=donor.get("date_of_birth"),
-            weight_kg=float(donor.get("weight_kg", 55.0) or 55.0),
-            last_donation=donor.get("last_donation_date"),
-            gender=donor.get("gender"),
-            medical_notes=donor.get("medical_notes"),
-        )
+        # Safety sync: if DB says available but donor no longer qualifies, auto-pause
+        if bool(donor.get("is_available")) and not can_enable and is_db_online():
+            try:
+                Donor.set_availability(user_id, False)
+                donor["is_available"] = False
+            except Exception:
+                pass
         recent_requests = BloodRequest.get_active(limit=15, city=donor.get("city")) or []
         responded_requests = RequestResponse.find_by_donor(user_id) or []
     else:
@@ -898,11 +903,15 @@ def mobile_donor_dashboard():
     except Exception:
         notifications = []
 
+    is_avail = bool(donor.get("is_available")) if donor else False
     return jsonify(_json_safe({
         "success": True,
         "donor": donor,
         "profile_completion": profile_completion,
         "eligibility": eligibility,
+        "can_enable_availability": can_enable,
+        "availability_block_reasons": block_reasons,
+        "availability_label": "Available for Emergency Requests" if is_avail else "Currently Unavailable",
         "screening_questions": DONOR_SCREENING_QUESTIONS,
         "requests": recent_requests,
         "responded_requests": responded_requests,
@@ -915,18 +924,74 @@ def mobile_donor_dashboard():
 @mobile_auth_required
 def mobile_donor_availability():
     user = request.mobile_user  # type: ignore[attr-defined]
+    user_id = user["id"]
     data = request.get_json(silent=True) or {}
-    is_available = data.get("is_available") in (True, "true", "1", 1, "on")
-    db_ok, _, _ = test_db_connection()
+    if "is_available" not in data:
+        return jsonify({"success": False, "message": "Missing 'is_available' boolean field."}), 400
+    requested_available = data.get("is_available") in (True, "true", "1", 1, "on")
+
+    db_ok = is_db_online()
+    if not db_ok and not _is_dev_or_test():
+        return jsonify({"success": False, "message": "Database connection offline. Please retry."}), 503
+
+    donor = Donor.find_by_user_id(user_id)
+    if not donor:
+        return jsonify(_json_safe({
+            "success": False,
+            "is_available": False,
+            "can_enable_availability": False,
+            "availability_block_reasons": [
+                "Donor profile not configured yet. Complete your donor profile and health screening first."
+            ],
+            "availability_label": "Currently Unavailable",
+            "message": "Donor profile not configured yet. Please complete your donor profile before enabling availability.",
+        })), 404
+
+    can_enable, block_reasons, eligibility = evaluate_donor_availability(donor)
+
+    if requested_available and not can_enable:
+        primary_reason = block_reasons[0] if block_reasons else "Required profile, consent, and screening checks are not satisfied."
+        return jsonify(_json_safe({
+            "success": False,
+            "is_available": False,
+            "can_enable_availability": False,
+            "availability_block_reasons": block_reasons,
+            "availability_label": "Currently Unavailable",
+            "eligibility": eligibility,
+            "donor": donor,
+            "message": primary_reason,
+        })), 400
+
     if db_ok:
-        Donor.set_availability(user["id"], is_available)
-    elif not _is_dev_or_test():
-        return jsonify({"success": False, "message": "Database connection offline."}), 503
-    return jsonify({
+        updated = Donor.set_availability(user_id, requested_available)
+        if not updated:
+            return jsonify({
+                "success": False,
+                "is_available": False,
+                "message": "Donor profile not found in database. Please create your donor profile first.",
+            }), 404
+        refreshed = Donor.find_by_user_id(user_id)
+        if refreshed is not None:
+            donor = refreshed
+            persisted_available = bool(refreshed.get("is_available"))
+        else:
+            donor["is_available"] = requested_available
+            persisted_available = requested_available
+    else:
+        donor["is_available"] = requested_available
+        persisted_available = requested_available
+
+    label = "Available for Emergency Requests" if persisted_available else "Currently Unavailable"
+    return jsonify(_json_safe({
         "success": True,
-        "is_available": is_available,
-        "message": f"Availability updated to {'AVAILABLE' if is_available else 'PAUSED'}.",
-    })
+        "is_available": persisted_available,
+        "availability_label": label,
+        "can_enable_availability": can_enable,
+        "availability_block_reasons": block_reasons,
+        "eligibility": eligibility,
+        "donor": donor,
+        "message": label,
+    }))
 
 
 @mobile_api_bp.route("/donor/profile", methods=["POST"])
@@ -937,14 +1002,14 @@ def mobile_donor_profile():
     user_id = user["id"]
     data = request.get_json(silent=True) or {}
 
-    answers = data.get("answers") if isinstance(data.get("answers"), dict) else {}
+    incoming_answers = data.get("answers") if isinstance(data.get("answers"), dict) else None
     weight_val = data.get("weight_kg")
     weight_kg = None
     if weight_val is not None and str(weight_val).strip():
         try:
             weight_kg = float(weight_val)
         except (ValueError, TypeError):
-            weight_kg = None
+            return jsonify({"success": False, "message": "Weight must be a valid number."}), 400
 
     city = str(data.get("city") or "").strip() or None
     district = str(data.get("district") or "").strip() or None
@@ -955,41 +1020,72 @@ def mobile_donor_profile():
     gender = str(data.get("gender") or "").strip().lower() or None
     dob = str(data.get("date_of_birth") or data.get("dob") or "").strip() or None
     blood_group = str(data.get("blood_group") or "").strip().upper() or None
-    consent = data.get("consent") in (True, "true", "1", 1, "on")
+    has_consent_field = "consent" in data
+    consent_input = data.get("consent") in (True, "true", "1", 1, "on")
+
+    db_ok = is_db_online()
+    if not db_ok and not _is_dev_or_test():
+        return jsonify({"success": False, "message": "Database connection offline."}), 503
+
+    donor = Donor.find_by_user_id(user_id) if db_ok else None
+    existing_answers, existing_consent, _ = parse_screening_metadata(donor.get("medical_notes") if donor else None)
+
+    # Merge answers so saving a single question never erases previously answered questions
+    merged_answers = dict(existing_answers)
+    if incoming_answers is not None:
+        for k, v in incoming_answers.items():
+            if v is None or v == "":
+                merged_answers.pop(k, None)
+            elif isinstance(v, bool):
+                merged_answers[k] = v
+            elif v in ("true", "yes", 1, "1"):
+                merged_answers[k] = True
+            elif v in ("false", "no", 0, "0"):
+                merged_answers[k] = False
+
+    final_consent = consent_input if has_consent_field else existing_consent
 
     notes_json = json.dumps({
         "screened_at": datetime.now(timezone.utc).isoformat(),
-        "answers": answers,
-        "consent": consent,
+        "answers": merged_answers,
+        "consent": final_consent,
     })
 
-    db_ok, _, _ = test_db_connection()
-    donor = None
     if db_ok:
-        donor = Donor.find_by_user_id(user_id)
         if not donor:
+            # Creating a brand-new donor profile requires real city, blood_group, dob, weight_kg
+            if not city:
+                return jsonify({"success": False, "message": "City is required to create your donor profile."}), 400
+            if not dob:
+                return jsonify({"success": False, "message": "Date of birth is required to create your donor profile."}), 400
+            if weight_kg is None:
+                return jsonify({"success": False, "message": "Body weight (kg) is required to create your donor profile."}), 400
+            if not blood_group:
+                return jsonify({"success": False, "message": "Blood group is required to create your donor profile."}), 400
             Donor.create(
                 user_id=user_id,
-                blood_group=blood_group or "O+",
+                blood_group=blood_group,
                 gender=gender or "other",
-                date_of_birth=dob or "1998-05-15",
-                weight_kg=weight_kg or 65.0,
-                state=state or "Metro State",
-                city=city or "Central Metro",
-                district=district or "District 1",
-                pin_code=pin_code or "00000",
+                date_of_birth=dob,
+                weight_kg=weight_kg,
+                state=state or "Karnataka",
+                city=city,
+                district=district or city,
+                pin_code=pin_code or "",
                 contact_preference=contact_pref or "both",
                 is_discoverable=bool(is_discoverable) if is_discoverable is not None else True,
                 medical_notes=notes_json,
             )
+            # Newly created donors start paused until screening + consent pass
+            Donor.set_availability(user_id, False)
         elif state or pin_code or contact_pref or is_discoverable is not None:
             Donor.update_profile(
                 user_id=user_id,
-                weight_kg=weight_kg or float(donor.get("weight_kg", 65.0)),
-                state=state or donor.get("state", "Metro State"),
-                city=city or donor.get("city", "Central Metro"),
-                district=district or donor.get("district", "District 1"),
-                pin_code=pin_code or donor.get("pin_code", "00000"),
+                weight_kg=weight_kg if weight_kg is not None else float(donor.get("weight_kg", 0) or 0),
+                state=state or donor.get("state", "Karnataka"),
+                city=city or donor.get("city", ""),
+                district=district or donor.get("district", ""),
+                pin_code=pin_code if pin_code is not None else donor.get("pin_code", ""),
                 contact_preference=contact_pref or donor.get("contact_preference", "both"),
                 is_discoverable=bool(is_discoverable) if is_discoverable is not None else bool(donor.get("is_discoverable", True)),
                 medical_notes=notes_json,
@@ -1003,21 +1099,46 @@ def mobile_donor_profile():
                 district=district,
             )
         donor = Donor.find_by_user_id(user_id)
-    elif not _is_dev_or_test():
-        return jsonify({"success": False, "message": "Database connection offline."}), 503
+        if donor:
+            can_enable, block_reasons, eligibility_status = evaluate_donor_availability(donor)
+            # Safety rule: auto-pause availability immediately if screening/consent/eligibility fails
+            if bool(donor.get("is_available")) and not can_enable:
+                Donor.set_availability(user_id, False)
+                donor["is_available"] = False
+        else:
+            can_enable, block_reasons, eligibility_status = evaluate_donor_availability(None)
+    else:
+        eval_donor = {
+            "user_id": user_id,
+            "blood_group": blood_group or "O+",
+            "gender": gender or "other",
+            "date_of_birth": dob or "1996-03-10",
+            "weight_kg": weight_kg if weight_kg is not None else 65.0,
+            "city": city or "Belagavi",
+            "district": district or city or "Belagavi",
+            "state": state or "Karnataka",
+            "is_available": False,
+            "medical_notes": notes_json,
+        }
+        donor = eval_donor
+        can_enable, block_reasons, eligibility_status = evaluate_donor_availability(eval_donor)
 
-    _, _, eligibility_status = check_eligibility(
-        birth_date=dob or (donor.get("date_of_birth") if donor else None),
-        weight_kg=weight_kg or (float(donor.get("weight_kg", 65.0)) if donor else 65.0),
-        last_donation=donor.get("last_donation_date") if donor else None,
-        gender=gender or (donor.get("gender") if donor else None),
-        screening_answers=answers,
-        medical_notes=notes_json,
-    )
+    profile_completion = Donor.calculate_profile_completion(donor)
+    is_avail = bool(donor.get("is_available")) if donor else False
     return jsonify(_json_safe({
         "success": True,
-        "message": "Health screening & donor profile updated.",
-        "donor": {**(donor or {}), "eligibility": eligibility_status},
+        "message": "Health screening & donor profile saved.",
+        "profile_completion": profile_completion,
+        "eligibility": eligibility_status,
+        "can_enable_availability": can_enable,
+        "availability_block_reasons": block_reasons,
+        "availability_label": "Available for Emergency Requests" if is_avail else "Currently Unavailable",
+        "donor": {
+            **(donor or {}),
+            "eligibility": eligibility_status,
+            "can_enable_availability": can_enable,
+            "availability_block_reasons": block_reasons,
+        },
     }))
 
 
@@ -1035,12 +1156,18 @@ def mobile_record_donation():
     if parsed > date.today():
         return jsonify({"success": False, "message": "Donation date cannot be in the future."}), 400
 
-    db_ok, _, _ = test_db_connection()
+    db_ok = is_db_online()
     if db_ok:
         Donor.record_donation(user["id"], parsed)
+        # Re-evaluate mandatory 90-day cooldown and auto-pause if inside cooldown
+        donor = Donor.find_by_user_id(user["id"])
+        if donor:
+            can_enable, _, _ = evaluate_donor_availability(donor)
+            if bool(donor.get("is_available")) and not can_enable:
+                Donor.set_availability(user["id"], False)
     elif not _is_dev_or_test():
         return jsonify({"success": False, "message": "Database connection offline."}), 503
-    return jsonify({"success": True, "message": "Donation recorded! Thank you for saving lives."})
+    return jsonify({"success": True, "message": "Donation recorded! Your cooldown status has been updated."})
 
 
 # ==============================================================================

@@ -79,7 +79,17 @@ class TestMobileApi(unittest.TestCase):
                     "city": "Belagavi",
                     "district": "Belagavi",
                     "state": "Karnataka",
-                    "answers": {"unwell": False, "infection": False},
+                    "answers": {
+                        "unwell": False,
+                        "antibiotics": False,
+                        "tattoo": False,
+                        "surgery": False,
+                        "malaria": False,
+                        "blood_pressure": False,
+                        "infection": False,
+                        "chronic": False,
+                        "insulin": False,
+                    },
                     "consent": True,
                 },
             },
@@ -127,6 +137,117 @@ class TestMobileApi(unittest.TestCase):
         )
         self.assertEqual(upd.status_code, 200)
         self.assertEqual(upd.get_json()["donor"]["eligibility"]["status"], "TEMPORARY_DEFERRAL")
+
+    def test_mobile_availability_safety_and_sync(self):
+        import json
+        complete_clear_answers = {
+            "unwell": False,
+            "antibiotics": False,
+            "tattoo": False,
+            "surgery": False,
+            "malaria": False,
+            "pregnant": False,
+            "blood_pressure": False,
+            "infection": False,
+            "chronic": False,
+            "insulin": False,
+        }
+        base_donor = {
+            "id": 2,
+            "user_id": 2,
+            "blood_group": "O-",
+            "gender": "female",
+            "date_of_birth": "1996-05-10",
+            "weight_kg": 60.0,
+            "city": "Belagavi",
+            "district": "Belagavi",
+            "state": "Karnataka",
+            "last_donation_date": None,
+            "is_available": False,
+            "is_discoverable": True,
+            "medical_notes": "",
+            "total_donations": 2,
+        }
+
+        fake_user = {"id": 2, "full_name": "Test Donor", "email": "donor@test.local", "role": "donor", "is_active": True}
+
+        with patch("app.routes.mobile_api.is_db_online", return_value=True), \
+             patch("app.routes.mobile_api.User.find_by_id", return_value=fake_user):
+            # 1. No donor profile -> 404
+            with patch("app.routes.mobile_api.Donor.find_by_user_id", return_value=None):
+                res_missing = self.client.post(
+                    "/api/mobile/donor/availability",
+                    headers=self._auth(self.donor_token),
+                    json={"is_available": True},
+                )
+                self.assertEqual(res_missing.status_code, 404)
+
+            # 2. Unanswered questionnaire -> NOT_SCREENED, cannot turn ON (400)
+            with patch("app.routes.mobile_api.Donor.find_by_user_id", return_value=dict(base_donor)):
+                dash = self.client.get("/api/mobile/donor/dashboard", headers=self._auth(self.donor_token))
+                self.assertEqual(dash.status_code, 200)
+                self.assertEqual(dash.get_json()["eligibility"]["status"], "NOT_SCREENED")
+                self.assertFalse(dash.get_json()["can_enable_availability"])
+
+                blocked = self.client.post(
+                    "/api/mobile/donor/availability",
+                    headers=self._auth(self.donor_token),
+                    json={"is_available": True},
+                )
+                self.assertEqual(blocked.status_code, 400)
+                self.assertFalse(blocked.get_json()["is_available"])
+
+            # 3. Complete clear answers + NO consent -> blocked (400)
+            no_consent_donor = dict(base_donor)
+            no_consent_donor["medical_notes"] = json.dumps({"answers": complete_clear_answers, "consent": False})
+            with patch("app.routes.mobile_api.Donor.find_by_user_id", return_value=no_consent_donor):
+                blocked_consent = self.client.post(
+                    "/api/mobile/donor/availability",
+                    headers=self._auth(self.donor_token),
+                    json={"is_available": True},
+                )
+                self.assertEqual(blocked_consent.status_code, 400)
+                self.assertIn("consent", blocked_consent.get_json()["message"].lower())
+
+            # 4. Complete clear answers + consent + eligible -> ON & OFF succeed and persist
+            eligible_donor = dict(base_donor)
+            eligible_donor["medical_notes"] = json.dumps({"answers": complete_clear_answers, "consent": True})
+            eligible_donor_on = {**eligible_donor, "is_available": True}
+            eligible_donor_off = {**eligible_donor, "is_available": False}
+            with patch("app.routes.mobile_api.Donor.find_by_user_id", side_effect=[eligible_donor, eligible_donor_on, eligible_donor_on, eligible_donor_off]):
+                with patch("app.routes.mobile_api.Donor.set_availability", return_value=True) as mock_set:
+                    on_res = self.client.post(
+                        "/api/mobile/donor/availability",
+                        headers=self._auth(self.donor_token),
+                        json={"is_available": True},
+                    )
+                    self.assertEqual(on_res.status_code, 200)
+                    self.assertTrue(on_res.get_json()["is_available"])
+                    self.assertEqual(on_res.get_json()["message"], "Available for Emergency Requests")
+                    mock_set.assert_called_with(2, True)
+
+                    off_res = self.client.post(
+                        "/api/mobile/donor/availability",
+                        headers=self._auth(self.donor_token),
+                        json={"is_available": False},
+                    )
+                    self.assertEqual(off_res.status_code, 200)
+                    self.assertFalse(off_res.get_json()["is_available"])
+                    self.assertEqual(off_res.get_json()["message"], "Currently Unavailable")
+                    mock_set.assert_called_with(2, False)
+
+            # 5. Mandatory 90-day cooldown blocks availability (400)
+            from datetime import date, timedelta
+            cooldown_donor = dict(eligible_donor)
+            cooldown_donor["last_donation_date"] = (date.today() - timedelta(days=20)).isoformat()
+            with patch("app.routes.mobile_api.Donor.find_by_user_id", return_value=cooldown_donor):
+                cd_res = self.client.post(
+                    "/api/mobile/donor/availability",
+                    headers=self._auth(self.donor_token),
+                    json={"is_available": True},
+                )
+                self.assertEqual(cd_res.status_code, 400)
+                self.assertIn("cooldown", cd_res.get_json()["message"].lower())
 
     def test_mobile_create_emergency_request_and_patient_dashboard(self):
         res = self.client.post(

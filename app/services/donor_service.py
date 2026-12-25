@@ -25,6 +25,10 @@ MIN_DONATION_INTERVAL_DAYS = 90
 MIN_DONOR_AGE = 18
 MAX_DONOR_AGE = 65
 MIN_DONOR_WEIGHT_KG = 45.0
+PRELIMINARY_DISCLAIMER = (
+    "Preliminary self-screening only — not final medical clearance. "
+    "Final eligibility is verified by the hospital blood bank before donation."
+)
 
 # 10 Clinical Health Screening Questionnaire Definitions
 DONOR_SCREENING_QUESTIONS = [
@@ -99,24 +103,90 @@ DONOR_SCREENING_QUESTIONS = [
 ]
 
 
+def get_required_screening_keys(gender: Optional[str] = None) -> List[str]:
+    """Returns required health screening question keys for the given gender."""
+    normalized_gender = (gender or "").strip().lower()
+    keys: List[str] = []
+    for q in DONOR_SCREENING_QUESTIONS:
+        if q.get("female_only") and normalized_gender != "female":
+            continue
+        keys.append(q["key"])
+    return keys
+
+
+def parse_screening_metadata(medical_notes: Optional[str]) -> Tuple[Dict[str, bool], bool, Optional[str]]:
+    """Extracts (answers_dict, consent_bool, screened_at_iso) from JSON medical_notes."""
+    answers: Dict[str, bool] = {}
+    consent = False
+    screened_at: Optional[str] = None
+    if not medical_notes:
+        return answers, consent, screened_at
+    try:
+        parsed = json.loads(medical_notes)
+        if isinstance(parsed, dict):
+            raw_answers = parsed.get("answers")
+            if isinstance(raw_answers, dict):
+                for k, v in raw_answers.items():
+                    if isinstance(v, bool):
+                        answers[k] = v
+                    elif v in ("true", "yes", 1, "1"):
+                        answers[k] = True
+                    elif v in ("false", "no", 0, "0"):
+                        answers[k] = False
+            consent = parsed.get("consent") in (True, "true", "1", 1, "on")
+            raw_screened = parsed.get("screened_at")
+            if isinstance(raw_screened, str) and raw_screened.strip():
+                screened_at = raw_screened.strip()
+    except Exception:
+        pass
+    return answers, consent, screened_at
+
+
+def _normalize_answers(raw: Optional[Dict[str, Any]]) -> Dict[str, bool]:
+    normalized: Dict[str, bool] = {}
+    if not isinstance(raw, dict):
+        return normalized
+    for k, v in raw.items():
+        if v is None or v == "":
+            continue
+        if isinstance(v, bool):
+            normalized[k] = v
+        elif v in ("true", "yes", 1, "1"):
+            normalized[k] = True
+        elif v in ("false", "no", 0, "0"):
+            normalized[k] = False
+    return normalized
+
+
 def check_eligibility(
     birth_date: Optional[date] = None,
     weight_kg: Optional[float] = None,
     last_donation: Optional[date] = None,
     gender: Optional[str] = None,
     screening_answers: Optional[Dict[str, Any]] = None,
-    medical_notes: Optional[str] = None
+    medical_notes: Optional[str] = None,
+    consent: Optional[bool] = None,
 ) -> Tuple[bool, str, Dict[str, Any]]:
     """
-    Evaluates clinical criteria for voluntary whole blood donation.
-    Checks 90-day cooldown interval, age, weight, and the 10-point screening questions.
-    
-    :return: (is_eligible: bool, message: str, details: dict)
+    Evaluates preliminary clinical criteria for voluntary whole blood donation.
+    Checks 90-day cooldown interval, age (18-65), weight (>=45 kg), consent,
+    and completeness + results of the 10-point health screening questionnaire.
+    Unanswered questionnaires are NEVER treated as cleared.
     """
     today = date.today()
     reasons: List[Dict[str, Any]] = []
+    block_reasons: List[str] = []
     has_permanent_deferral = False
     max_deferral_date: Optional[date] = None
+
+    stored_answers, stored_consent, screened_at = parse_screening_metadata(medical_notes)
+    answers = _normalize_answers(screening_answers) if screening_answers is not None else stored_answers
+    consent_given = bool(consent) if consent is not None else stored_consent
+
+    required_keys = get_required_screening_keys(gender)
+    unanswered_keys = [k for k in required_keys if k not in answers]
+    answered_count = len(required_keys) - len(unanswered_keys)
+    screening_complete = len(unanswered_keys) == 0
 
     details: Dict[str, Any] = {
         "cooldown_complete": True,
@@ -124,30 +194,25 @@ def check_eligibility(
         "eligible_date": today.isoformat(),
         "age_valid": True,
         "weight_valid": True,
-        "screening_valid": True,
-        "eligible": True,
-        "status": "ELIGIBLE",
+        "screening_valid": screening_complete,
+        "screening_complete": screening_complete,
+        "answered_count": answered_count,
+        "required_count": len(required_keys),
+        "unanswered_keys": unanswered_keys,
+        "consent_given": consent_given,
+        "screened_at": screened_at,
+        "eligible": False,
+        "status": "NOT_SCREENED",
+        "message": "",
         "reasons": reasons,
-        "answers": {},
-        "eligible_from": None
+        "answers": answers,
+        "eligible_from": None,
+        "can_enable_availability": False,
+        "availability_block_reasons": block_reasons,
+        "preliminary_disclaimer": PRELIMINARY_DISCLAIMER,
     }
 
-    # Extract screening answers from medical_notes if not passed directly
-    answers: Dict[str, bool] = {}
-    if screening_answers:
-        for k, v in screening_answers.items():
-            answers[k] = v in (True, "true", "yes", 1, "1")
-    elif medical_notes:
-        try:
-            parsed = json.loads(medical_notes)
-            if isinstance(parsed, dict) and "answers" in parsed:
-                answers = parsed["answers"]
-        except Exception:
-            pass
-
-    details["answers"] = answers
-
-    # 1. Evaluate Screening Questionnaire Answers
+    # 1. Evaluate Screening Questionnaire Answers (explicit True triggers deferral immediately)
     normalized_gender = (gender or "").strip().lower()
     for q in DONOR_SCREENING_QUESTIONS:
         k = q["key"]
@@ -159,19 +224,21 @@ def check_eligibility(
             if q["deferral"] == "PERMANENT_DEFERRAL":
                 has_permanent_deferral = True
                 reasons.append({"message": q["msg"], "until": None})
+                block_reasons.append(q["msg"])
             else:
                 days = q.get("days", 30)
                 until_date = today + timedelta(days=days)
                 if max_deferral_date is None or until_date > max_deferral_date:
                     max_deferral_date = until_date
                 reasons.append({"message": q["msg"], "until": until_date.isoformat()})
+                block_reasons.append(q["msg"])
 
     # 2. Cooldown Interval Check (90 days for whole blood)
     if last_donation:
         if isinstance(last_donation, str):
             from datetime import datetime
             try:
-                last_donation = datetime.strptime(last_donation, "%Y-%m-%d").date()
+                last_donation = datetime.strptime(last_donation[:10], "%Y-%m-%d").date()
             except ValueError:
                 last_donation = None
 
@@ -185,43 +252,63 @@ def check_eligibility(
                 details["eligible_date"] = next_date.isoformat()
                 if max_deferral_date is None or next_date > max_deferral_date:
                     max_deferral_date = next_date
-                reasons.append({
-                    "message": f"Standard 90-day cooldown interval between blood donations ({days_left} days remaining)",
-                    "until": next_date.isoformat()
-                })
+                msg = f"Mandatory 90-day donation cooldown active ({days_left} days remaining)"
+                reasons.append({"message": msg, "until": next_date.isoformat()})
+                block_reasons.append(msg)
 
     # 3. Weight Check (clinical minimum: 45 kg)
-    if weight_kg is not None and weight_kg < MIN_DONOR_WEIGHT_KG:
+    if weight_kg is None or weight_kg < MIN_DONOR_WEIGHT_KG:
         details["weight_valid"] = False
-        reasons.append({
-            "message": f"Minimum body weight requirement is {MIN_DONOR_WEIGHT_KG} kg (current: {weight_kg} kg)",
-            "until": None
-        })
+        if weight_kg is None:
+            msg = f"Body weight is required (minimum {MIN_DONOR_WEIGHT_KG} kg)."
+        else:
+            msg = f"Minimum body weight requirement is {MIN_DONOR_WEIGHT_KG} kg (current: {weight_kg} kg)."
+        reasons.append({"message": msg, "until": None})
+        block_reasons.append(msg)
 
     # 4. Age Check (18 to 65)
-    if birth_date:
+    if not birth_date:
+        details["age_valid"] = False
+        msg = f"Date of birth is required to verify age eligibility ({MIN_DONOR_AGE}-{MAX_DONOR_AGE} years)."
+        reasons.append({"message": msg, "until": None})
+        block_reasons.append(msg)
+    else:
         if isinstance(birth_date, str):
             from datetime import datetime
             try:
-                birth_date = datetime.strptime(birth_date, "%Y-%m-%d").date()
+                birth_date = datetime.strptime(birth_date[:10], "%Y-%m-%d").date()
             except ValueError:
                 birth_date = None
 
-        if birth_date:
+        if not birth_date:
+            details["age_valid"] = False
+            msg = "Valid date of birth is required to verify age eligibility."
+            reasons.append({"message": msg, "until": None})
+            block_reasons.append(msg)
+        else:
             age = today.year - birth_date.year - ((today.month, today.day) < (birth_date.month, birth_date.day))
             if age < MIN_DONOR_AGE or age > MAX_DONOR_AGE:
                 details["age_valid"] = False
                 if age < MIN_DONOR_AGE:
-                    reasons.append({
-                        "message": f"Donor must be at least {MIN_DONOR_AGE} years of age (current: {age})",
-                        "until": None
-                    })
+                    msg = f"Donor must be at least {MIN_DONOR_AGE} years of age (current: {age})."
+                    reasons.append({"message": msg, "until": None})
+                    block_reasons.append(msg)
                 else:
                     has_permanent_deferral = True
-                    reasons.append({
-                        "message": f"Donor age exceeds maximum clinical threshold of {MAX_DONOR_AGE} years",
-                        "until": None
-                    })
+                    msg = f"Donor age exceeds maximum clinical threshold of {MAX_DONOR_AGE} years."
+                    reasons.append({"message": msg, "until": None})
+                    block_reasons.append(msg)
+
+    # 5. Incomplete questionnaire check (NEVER mark unanswered as cleared)
+    if not screening_complete:
+        details["screening_valid"] = False
+        block_reasons.append(
+            f"Complete all {len(required_keys)} health screening questions ({answered_count}/{len(required_keys)} answered)."
+        )
+
+    # 6. Explicit consent check
+    if not consent_given:
+        block_reasons.append("Confirm your consent for health screening and emergency donor alerts.")
 
     # Determine final verdict
     if has_permanent_deferral:
@@ -229,7 +316,9 @@ def check_eligibility(
         details["eligible"] = False
         details["eligible_from"] = None
         first_msg = reasons[0]["message"] if reasons else "Permanent deferral"
-        return False, f"Donor is not eligible: {first_msg}.", details
+        msg = f"Donor is not eligible: {first_msg}"
+        details["message"] = msg
+        return False, msg, details
 
     if reasons:
         details["status"] = "TEMPORARY_DEFERRAL"
@@ -238,9 +327,91 @@ def check_eligibility(
             details["eligible_from"] = max_deferral_date.isoformat()
             details["eligible_date"] = max_deferral_date.isoformat()
         first_msg = reasons[0]["message"]
-        return False, f"Temporary deferral: {first_msg}.", details
+        msg = f"Temporary deferral: {first_msg}"
+        details["message"] = msg
+        return False, msg, details
 
+    if not screening_complete:
+        details["status"] = "NOT_SCREENED"
+        details["eligible"] = False
+        msg = f"Preliminary health screening incomplete ({answered_count}/{len(required_keys)} questions answered)."
+        details["message"] = msg
+        return False, msg, details
+
+    # All medical/screening/cooldown/age/weight checks cleared
     details["status"] = "ELIGIBLE"
     details["eligible"] = True
-    return True, "Donor satisfies baseline clinical eligibility criteria.", details
+    details["can_enable_availability"] = consent_given
+    if not consent_given:
+        msg = "Preliminary screening cleared, but consent confirmation is required to enable Emergency Availability."
+    else:
+        msg = "Preliminary pre-screening cleared (not final medical clearance)."
+    details["message"] = msg
+    return True, msg, details
+
+
+def evaluate_donor_availability(donor: Optional[Dict[str, Any]]) -> Tuple[bool, List[str], Dict[str, Any]]:
+    """
+    Single source of truth for whether a donor may turn ON Emergency Availability.
+    Enforces profile existence, age, weight, cooldown, complete screening, and consent.
+    """
+    if not donor:
+        reason = "Donor profile not configured yet. Complete your donor profile before enabling availability."
+        return False, [reason], {
+            "cooldown_complete": True,
+            "days_remaining": 0,
+            "age_valid": False,
+            "weight_valid": False,
+            "screening_valid": False,
+            "screening_complete": False,
+            "answered_count": 0,
+            "required_count": len(get_required_screening_keys()),
+            "unanswered_keys": get_required_screening_keys(),
+            "consent_given": False,
+            "eligible": False,
+            "status": "NOT_SCREENED",
+            "message": reason,
+            "reasons": [],
+            "answers": {},
+            "eligible_from": None,
+            "can_enable_availability": False,
+            "availability_block_reasons": [reason],
+            "preliminary_disclaimer": PRELIMINARY_DISCLAIMER,
+        }
+
+    profile_blockers: List[str] = []
+    if not str(donor.get("blood_group") or "").strip():
+        profile_blockers.append("Blood group is required in your donor profile.")
+    if not str(donor.get("city") or "").strip():
+        profile_blockers.append("City/location is required in your donor profile.")
+
+    weight_raw = donor.get("weight_kg")
+    weight_val: Optional[float] = None
+    if weight_raw is not None and str(weight_raw).strip():
+        try:
+            weight_val = float(weight_raw)
+        except (ValueError, TypeError):
+            weight_val = None
+
+    _, _, eligibility = check_eligibility(
+        birth_date=donor.get("date_of_birth"),
+        weight_kg=weight_val,
+        last_donation=donor.get("last_donation_date"),
+        gender=donor.get("gender"),
+        medical_notes=donor.get("medical_notes"),
+    )
+
+    block_reasons = profile_blockers + list(eligibility.get("availability_block_reasons") or [])
+    # Deduplicate while preserving order
+    seen = set()
+    unique_reasons: List[str] = []
+    for r in block_reasons:
+        if r and r not in seen:
+            seen.add(r)
+            unique_reasons.append(r)
+
+    can_enable = len(unique_reasons) == 0 and bool(eligibility.get("eligible")) and bool(eligibility.get("consent_given"))
+    eligibility["can_enable_availability"] = can_enable
+    eligibility["availability_block_reasons"] = unique_reasons
+    return can_enable, unique_reasons, eligibility
 

@@ -42,21 +42,66 @@ class TestDonorModule(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
 
     def test_availability_toggle_endpoint(self):
-        """Authenticated donor can update availability status via AJAX."""
+        """Authenticated donor can toggle availability only when screening, consent & cooldown pass."""
+        import json
+        from unittest.mock import patch
+
+        complete_clear_answers = {
+            "unwell": False,
+            "antibiotics": False,
+            "tattoo": False,
+            "surgery": False,
+            "malaria": False,
+            "pregnant": False,
+            "blood_pressure": False,
+            "infection": False,
+            "chronic": False,
+            "insulin": False,
+        }
+        eligible_donor = {
+            "id": 2,
+            "user_id": 2,
+            "blood_group": "O-",
+            "gender": "female",
+            "date_of_birth": "1994-04-18",
+            "weight_kg": 58.5,
+            "city": "Belagavi",
+            "district": "Belagavi",
+            "state": "Karnataka",
+            "last_donation_date": "2026-08-15",
+            "is_available": False,
+            "is_discoverable": True,
+            "medical_notes": json.dumps({"answers": complete_clear_answers, "consent": True}),
+        }
+
         with self.client:
             with self.client.session_transaction() as sess:
                 sess["user_id"] = 2
                 sess["user_role"] = "donor"
                 sess["_csrf_token"] = "test-token"
 
-            response = self.client.post(
-                "/donor/availability",
-                json={"csrf_token": "test-token", "is_available": True}
-            )
-            self.assertEqual(response.status_code, 200)
-            data = response.get_json()
-            self.assertTrue(data["success"])
-            self.assertTrue(data["is_available"])
+            with patch("app.routes.donor.test_db_connection", return_value=(True, "OK", {})):
+                with patch("app.routes.donor.Donor.find_by_user_id", return_value=eligible_donor):
+                    with patch("app.routes.donor.Donor.set_availability", return_value=True):
+                        response = self.client.post(
+                            "/donor/availability",
+                            json={"csrf_token": "test-token", "is_available": True}
+                        )
+                        self.assertEqual(response.status_code, 200)
+                        data = response.get_json()
+                        self.assertTrue(data["success"])
+                        self.assertTrue(data["is_available"])
+                        self.assertEqual(data["availability_label"], "Available for Emergency Requests")
+
+                # Unscreened donor is rejected with HTTP 400
+                unscreened_donor = {**eligible_donor, "medical_notes": ""}
+                with patch("app.routes.donor.Donor.find_by_user_id", return_value=unscreened_donor):
+                    blocked = self.client.post(
+                        "/donor/availability",
+                        json={"csrf_token": "test-token", "is_available": True}
+                    )
+                    self.assertEqual(blocked.status_code, 400)
+                    self.assertFalse(blocked.get_json()["success"])
 
     def test_public_search_privacy(self):
         """Search page renders properly and maintains privacy."""
@@ -166,6 +211,7 @@ class TestDonorModule(unittest.TestCase):
                 headers={"X-CSRFToken": "test-token"},
                 json={
                     "weight_kg": 65.0,
+                    "date_of_birth": "1996-05-10",
                     "city": "Central Metro",
                     "answers": {
                         "unwell": False,
@@ -204,6 +250,7 @@ class TestDonorModule(unittest.TestCase):
                 headers={"X-CSRFToken": "test-token"},
                 json={
                     "weight_kg": 65.0,
+                    "date_of_birth": "1996-05-10",
                     "city": "Central Metro",
                     "answers": {
                         "unwell": True,

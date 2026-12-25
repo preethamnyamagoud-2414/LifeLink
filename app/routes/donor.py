@@ -10,7 +10,7 @@ from app.models.blood_request import BloodRequest
 from app.models.response import RequestResponse
 from app.models.notification import Notification
 from app.services.auth_service import login_required, role_required
-from app.services.donor_service import check_eligibility, DONOR_SCREENING_QUESTIONS
+from app.services.donor_service import check_eligibility, evaluate_donor_availability, DONOR_SCREENING_QUESTIONS
 from app.services.security import validate_donor_profile_payload
 from app.extensions import test_db_connection
 
@@ -62,19 +62,48 @@ def dashboard():
 @login_required
 @role_required("donor", "patient", "admin")
 def toggle_availability():
-    """AJAX endpoint for toggling donor emergency availability state."""
+    """AJAX endpoint for toggling donor emergency availability state (synced with mobile API rules)."""
     data = request.get_json(silent=True) or request.form
     is_available = data.get("is_available") in [True, "true", "1", 1, "on"]
     user_id = session.get("user_id")
 
     db_ok, _, _ = test_db_connection()
-    if db_ok and user_id:
-        Donor.set_availability(user_id, is_available)
+    if not db_ok:
+        return jsonify({"success": False, "message": "Database connection offline. Please retry."}), 503
 
+    donor = Donor.find_by_user_id(user_id)
+    if not donor:
+        return jsonify({
+            "success": False,
+            "is_available": False,
+            "availability_label": "Currently Unavailable",
+            "message": "Donor profile not configured yet. Please complete your donor profile first."
+        }), 404
+
+    can_enable, block_reasons, eligibility = evaluate_donor_availability(donor)
+    if is_available and not can_enable:
+        return jsonify({
+            "success": False,
+            "is_available": False,
+            "can_enable_availability": False,
+            "availability_block_reasons": block_reasons,
+            "availability_label": "Currently Unavailable",
+            "eligibility": eligibility,
+            "message": block_reasons[0] if block_reasons else "Complete screening and consent requirements first."
+        }), 400
+
+    updated = Donor.set_availability(user_id, is_available)
+    if not updated:
+        return jsonify({"success": False, "is_available": False, "message": "Donor profile not found."}), 404
+
+    label = "Available for Emergency Requests" if is_available else "Currently Unavailable"
     return jsonify({
         "success": True,
         "is_available": is_available,
-        "message": f"Availability updated to {'AVAILABLE' if is_available else 'PAUSED'}."
+        "availability_label": label,
+        "can_enable_availability": can_enable,
+        "availability_block_reasons": block_reasons,
+        "message": label
     })
 
 

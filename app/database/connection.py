@@ -243,6 +243,29 @@ def execute_query(
         return None
 
 
+def is_db_online() -> bool:
+    """
+    Lightweight per-request DB liveness check reusing Flask g.db.
+    Avoids opening duplicate TCP+SSL connections and running SHOW TABLES
+    on every authenticated API request (major Vercel latency win).
+    """
+    if not PYMYSQL_AVAILABLE:
+        return False
+    if hasattr(g, "_lifelink_db_online"):
+        return bool(g._lifelink_db_online)
+    try:
+        conn = get_db()
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT 1;")
+            cursor.fetchone()
+        g._lifelink_db_online = True
+        return True
+    except Exception as exc:
+        logger.debug(f"Lightweight DB check failed: {sanitize_db_error(str(exc))}")
+        g._lifelink_db_online = False
+        return False
+
+
 def test_db_connection() -> Tuple[bool, str, Dict[str, Any]]:
     """
     Safely tests database connectivity without crashing the application
