@@ -37,9 +37,12 @@ def dispatch_emergency_notifications(req_id: int, payload: Dict[str, Any], reque
 
     compatible_groups = get_compatible_donors(blood_group)
     notified_count = 0
+    notified_user_ids = []
 
     try:
         from app.extensions import execute_query
+        from app.services.push_service import EMERGENCY_CHANNEL_ID, GENERAL_CHANNEL_ID, send_push_to_users
+
         if compatible_groups:
             placeholders = ", ".join(["%s"] * len(compatible_groups))
             query = f"""
@@ -52,10 +55,14 @@ def dispatch_emergency_notifications(req_id: int, payload: Dict[str, Any], reque
                 LIMIT 50;
             """
             compatible_donors = execute_query(query, tuple(compatible_groups), fetchall=True) or []
+            seen_donor_ids = set()
             for donor in compatible_donors:
                 donor_user_id = donor.get("user_id")
+                if not donor_user_id or donor_user_id in seen_donor_ids:
+                    continue
                 if requester_id and donor_user_id == requester_id:
                     continue
+                seen_donor_ids.add(donor_user_id)
                 try:
                     Notification.create(
                         user_id=donor_user_id,
@@ -64,9 +71,30 @@ def dispatch_emergency_notifications(req_id: int, payload: Dict[str, Any], reque
                         notification_type="EMERGENCY_ALERT",
                         reference_id=req_id
                     )
+                    notified_user_ids.append(int(donor_user_id))
                     notified_count += 1
                 except Exception as ne:
                     logger.warning(f"Could not dispatch notification to user #{donor_user_id}: {ne}")
+
+            # Privacy-safe lock-screen push alert via Expo Push API (no patient name/phone/address)
+            if notified_user_ids:
+                try:
+                    location_hint = f" in {city}" if city else ""
+                    send_push_to_users(
+                        user_ids=notified_user_ids,
+                        title=f"URGENT: {blood_group} Blood Needed",
+                        body=f"Emergency {blood_group} request{location_hint} ({urgency_level}). Open LifeLink to view hospital details.",
+                        data={
+                            "screen": "request",
+                            "request_id": req_id,
+                            "notification_type": "EMERGENCY_ALERT",
+                            "urgency_level": urgency_level,
+                        },
+                        channel_id=EMERGENCY_CHANNEL_ID,
+                        priority="high",
+                    )
+                except Exception as pe:
+                    logger.warning(f"Push delivery skipped for request #{req_id}: {pe}")
 
         # Confirmation notification to the requester
         if requester_id:
@@ -77,6 +105,18 @@ def dispatch_emergency_notifications(req_id: int, payload: Dict[str, Any], reque
                     message=f"Your request for {patient_name} ({blood_group}) has been broadcasted to {notified_count} compatible donors.",
                     notification_type="REQUEST_UPDATE",
                     reference_id=req_id
+                )
+                send_push_to_users(
+                    user_ids=[int(requester_id)],
+                    title="Emergency Request Broadcasted",
+                    body=f"Your {blood_group} blood request (#REQ-{req_id:04d}) was sent to {notified_count} compatible donors.",
+                    data={
+                        "screen": "request",
+                        "request_id": req_id,
+                        "notification_type": "REQUEST_UPDATE",
+                    },
+                    channel_id=GENERAL_CHANNEL_ID,
+                    priority="normal",
                 )
             except Exception as re:
                 logger.warning(f"Could not dispatch requester confirmation notification: {re}")

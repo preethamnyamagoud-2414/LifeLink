@@ -10,7 +10,13 @@ from app.models.blood_request import BloodRequest
 from app.models.response import RequestResponse
 from app.models.notification import Notification
 from app.services.auth_service import login_required, role_required
-from app.services.donor_service import check_eligibility, evaluate_donor_availability, DONOR_SCREENING_QUESTIONS
+from app.services.donor_service import (
+    check_eligibility,
+    evaluate_donor_availability,
+    get_today_local,
+    parse_iso_date,
+    DONOR_SCREENING_QUESTIONS,
+)
 from app.services.security import validate_donor_profile_payload
 from app.extensions import test_db_connection
 
@@ -194,15 +200,33 @@ def profile():
 @login_required
 @role_required("donor", "patient", "admin")
 def donation_history():
-    """Allows recording a completed donation and viewing history."""
+    """Allows recording a genuine completed donation with date validation and cooldown sync."""
     user_id = session.get("user_id")
 
     if request.method == "POST":
-        donation_date = request.form.get("donation_date")
+        raw_date = (request.form.get("donation_date") or "").strip()
+        parsed = parse_iso_date(raw_date)
+        if not parsed:
+            flash("Please provide a valid donation date (YYYY-MM-DD).", "danger")
+            return redirect(url_for("donor.dashboard"))
+        if parsed > get_today_local():
+            flash("Donation date cannot be in the future.", "danger")
+            return redirect(url_for("donor.dashboard"))
+
         db_ok, _, _ = test_db_connection()
         if db_ok and user_id:
-            Donor.record_donation(user_id, donation_date)
-            flash("Donation recorded! Thank you for saving lives.", "success")
+            outcome = Donor.record_donation(user_id, parsed)
+            if outcome == "duplicate":
+                flash(f"A donation on {parsed.isoformat()} is already recorded.", "warning")
+            elif outcome == "not_found":
+                flash("Complete your donor profile before recording a donation.", "danger")
+            else:
+                donor = Donor.find_by_user_id(user_id)
+                if donor:
+                    can_enable, _, _ = evaluate_donor_availability(donor)
+                    if bool(donor.get("is_available")) and not can_enable:
+                        Donor.set_availability(user_id, False)
+                flash(f"Donation recorded for {parsed.isoformat()}. Thank you for saving lives.", "success")
         else:
             flash("Database connection offline.", "danger")
         return redirect(url_for("donor.dashboard"))

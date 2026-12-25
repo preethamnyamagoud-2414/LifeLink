@@ -14,14 +14,15 @@ and 10-point comprehensive health screening questionnaire.
 """
 
 from typing import Dict, Any, Tuple, Optional, List
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import json
 import logging
 
 logger = logging.getLogger(__name__)
 
-# Clinical guidelines
-MIN_DONATION_INTERVAL_DAYS = 90
+# Clinical guidelines (NBTC India / whole blood donation intervals)
+MIN_DONATION_INTERVAL_DAYS = 90          # Male / unspecified whole blood interval
+MIN_DONATION_INTERVAL_DAYS_FEMALE = 120  # Female whole blood interval (4 months)
 MIN_DONOR_AGE = 18
 MAX_DONOR_AGE = 65
 MIN_DONOR_WEIGHT_KG = 45.0
@@ -29,6 +30,38 @@ PRELIMINARY_DISCLAIMER = (
     "Preliminary self-screening only — not final medical clearance. "
     "Final eligibility is verified by the hospital blood bank before donation."
 )
+
+
+def get_today_local() -> date:
+    """Returns today's calendar date in IST (Asia/Kolkata) so UTC serverless midnight never shifts cooldowns."""
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    except Exception:
+        ist = timezone(timedelta(hours=5, minutes=30))
+        return datetime.now(ist).date()
+
+
+def get_min_donation_interval_days(gender: Optional[str] = None) -> int:
+    """Returns minimum whole-blood interval days per NBTC India guidelines (90 male/other, 120 female)."""
+    return MIN_DONATION_INTERVAL_DAYS_FEMALE if (gender or "").strip().lower() == "female" else MIN_DONATION_INTERVAL_DAYS
+
+
+def parse_iso_date(value: Any) -> Optional[date]:
+    """Safely parses a date from date/datetime/ISO string, returning None for empty or invalid values."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    raw = str(value).strip()
+    if not raw or raw.lower() in ("null", "none", "n/a", "0000-00-00"):
+        return None
+    try:
+        return datetime.strptime(raw[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
 
 # 10 Clinical Health Screening Questionnaire Definitions
 DONOR_SCREENING_QUESTIONS = [
@@ -173,7 +206,8 @@ def check_eligibility(
     and completeness + results of the 10-point health screening questionnaire.
     Unanswered questionnaires are NEVER treated as cleared.
     """
-    today = date.today()
+    today = get_today_local()
+    interval_days = get_min_donation_interval_days(gender)
     reasons: List[Dict[str, Any]] = []
     block_reasons: List[str] = []
     has_permanent_deferral = False
@@ -188,10 +222,18 @@ def check_eligibility(
     answered_count = len(required_keys) - len(unanswered_keys)
     screening_complete = len(unanswered_keys) == 0
 
+    parsed_last_donation = parse_iso_date(last_donation)
+    if parsed_last_donation and parsed_last_donation > today:
+        parsed_last_donation = None
+
     details: Dict[str, Any] = {
         "cooldown_complete": True,
         "days_remaining": 0,
+        "interval_days": interval_days,
+        "last_donation_date": parsed_last_donation.isoformat() if parsed_last_donation else None,
+        "next_eligible_date": None,
         "eligible_date": today.isoformat(),
+        "cooldown_guideline": f"{interval_days}-day whole blood interval ({'female' if interval_days == MIN_DONATION_INTERVAL_DAYS_FEMALE else 'standard'} guideline)",
         "age_valid": True,
         "weight_valid": True,
         "screening_valid": screening_complete,
@@ -233,28 +275,24 @@ def check_eligibility(
                 reasons.append({"message": q["msg"], "until": until_date.isoformat()})
                 block_reasons.append(q["msg"])
 
-    # 2. Cooldown Interval Check (90 days for whole blood)
-    if last_donation:
-        if isinstance(last_donation, str):
-            from datetime import datetime
-            try:
-                last_donation = datetime.strptime(last_donation[:10], "%Y-%m-%d").date()
-            except ValueError:
-                last_donation = None
-
-        if last_donation:
-            days_since = (today - last_donation).days
-            if days_since < MIN_DONATION_INTERVAL_DAYS:
-                days_left = MIN_DONATION_INTERVAL_DAYS - days_since
-                next_date = last_donation + timedelta(days=MIN_DONATION_INTERVAL_DAYS)
-                details["cooldown_complete"] = False
-                details["days_remaining"] = days_left
-                details["eligible_date"] = next_date.isoformat()
-                if max_deferral_date is None or next_date > max_deferral_date:
-                    max_deferral_date = next_date
-                msg = f"Mandatory 90-day donation cooldown active ({days_left} days remaining)"
-                reasons.append({"message": msg, "until": next_date.isoformat()})
-                block_reasons.append(msg)
+    # 2. Cooldown Interval Check (genuine donation records only; NULL = no prior donation)
+    if parsed_last_donation:
+        days_since = (today - parsed_last_donation).days
+        if 0 <= days_since < interval_days:
+            days_left = interval_days - days_since
+            next_date = parsed_last_donation + timedelta(days=interval_days)
+            details["cooldown_complete"] = False
+            details["days_remaining"] = days_left
+            details["eligible_date"] = next_date.isoformat()
+            details["next_eligible_date"] = next_date.isoformat()
+            if max_deferral_date is None or next_date > max_deferral_date:
+                max_deferral_date = next_date
+            msg = (
+                f"Mandatory {interval_days}-day donation cooldown active "
+                f"({days_left} days remaining; next eligible date: {next_date.isoformat()})"
+            )
+            reasons.append({"message": msg, "until": next_date.isoformat()})
+            block_reasons.append(msg)
 
     # 3. Weight Check (clinical minimum: 45 kg)
     if weight_kg is None or weight_kg < MIN_DONOR_WEIGHT_KG:
@@ -267,37 +305,27 @@ def check_eligibility(
         block_reasons.append(msg)
 
     # 4. Age Check (18 to 65)
-    if not birth_date:
+    parsed_dob = parse_iso_date(birth_date)
+    if not parsed_dob:
         details["age_valid"] = False
-        msg = f"Date of birth is required to verify age eligibility ({MIN_DONOR_AGE}-{MAX_DONOR_AGE} years)."
+        msg = (
+            f"Valid date of birth is required to verify age eligibility ({MIN_DONOR_AGE}-{MAX_DONOR_AGE} years)."
+        )
         reasons.append({"message": msg, "until": None})
         block_reasons.append(msg)
     else:
-        if isinstance(birth_date, str):
-            from datetime import datetime
-            try:
-                birth_date = datetime.strptime(birth_date[:10], "%Y-%m-%d").date()
-            except ValueError:
-                birth_date = None
-
-        if not birth_date:
+        age = today.year - parsed_dob.year - ((today.month, today.day) < (parsed_dob.month, parsed_dob.day))
+        if age < MIN_DONOR_AGE or age > MAX_DONOR_AGE:
             details["age_valid"] = False
-            msg = "Valid date of birth is required to verify age eligibility."
-            reasons.append({"message": msg, "until": None})
-            block_reasons.append(msg)
-        else:
-            age = today.year - birth_date.year - ((today.month, today.day) < (birth_date.month, birth_date.day))
-            if age < MIN_DONOR_AGE or age > MAX_DONOR_AGE:
-                details["age_valid"] = False
-                if age < MIN_DONOR_AGE:
-                    msg = f"Donor must be at least {MIN_DONOR_AGE} years of age (current: {age})."
-                    reasons.append({"message": msg, "until": None})
-                    block_reasons.append(msg)
-                else:
-                    has_permanent_deferral = True
-                    msg = f"Donor age exceeds maximum clinical threshold of {MAX_DONOR_AGE} years."
-                    reasons.append({"message": msg, "until": None})
-                    block_reasons.append(msg)
+            if age < MIN_DONOR_AGE:
+                msg = f"Donor must be at least {MIN_DONOR_AGE} years of age (current: {age})."
+                reasons.append({"message": msg, "until": None})
+                block_reasons.append(msg)
+            else:
+                has_permanent_deferral = True
+                msg = f"Donor age exceeds maximum clinical threshold of {MAX_DONOR_AGE} years."
+                reasons.append({"message": msg, "until": None})
+                block_reasons.append(msg)
 
     # 5. Incomplete questionnaire check (NEVER mark unanswered as cleared)
     if not screening_complete:

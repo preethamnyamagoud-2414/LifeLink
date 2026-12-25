@@ -245,7 +245,7 @@
                     <div>
                         <div class="dash-metric-title">Transfusions Facilitated</div>
                         <div class="dash-metric-value">
-                            {{ donor.total_donations if donor else 6 }}
+                            {{ donor.total_donations if donor and donor.total_donations is not none else 0 }}
                         </div>
                         <div class="dash-metric-trend">
                             <i data-lucide="trending-up"></i>
@@ -262,7 +262,7 @@
                     <div>
                         <div class="dash-metric-title">Lives Impacted</div>
                         <div class="dash-metric-value" style="color: var(--color-primary);">
-                            {{ (donor.total_donations if donor else 6) * 3 }}
+                            {{ (donor.total_donations if donor and donor.total_donations is not none else 0) * 3 }}
                         </div>
                         <div class="dash-metric-trend">
                             <i data-lucide="heart"></i>
@@ -279,11 +279,11 @@
                     <div>
                         <div class="dash-metric-title">Eligibility Status</div>
                         <div class="dash-metric-value" id="dashMetricEligibilityValue" style="font-size: 1.35rem; color: {{ 'var(--color-success-dark)' if eligibility and eligibility.get('status') == 'ELIGIBLE' else 'var(--color-critical)' }};">
-                            {{ eligibility.get('status', 'Eligible') }}
+                            {{ eligibility.get('status', 'NOT_SCREENED') }}
                         </div>
                         <div class="dash-metric-trend" style="color: var(--color-text-subtle);">
                             <i data-lucide="calendar"></i>
-                            <span id="dashMetricEligibilityMsg">{{ eligibility.get('message', 'Ready to donate now') }}</span>
+                            <span id="dashMetricEligibilityMsg">{{ eligibility.get('next_eligible_date') and ('Next eligible: ' ~ eligibility.get('next_eligible_date')) or eligibility.get('message', 'Complete health screening') }}</span>
                         </div>
                     </div>
                     <div class="dash-metric-icon">
@@ -936,15 +936,14 @@
             const answers = {};
             keys.forEach(k => {
                 const rad = document.querySelector(`input[name="dash_screening_${k}"]:checked`);
-                answers[k] = rad ? (rad.value === 'yes') : false;
+                if (rad) answers[k] = (rad.value === 'yes');
             });
 
             const payload = {
-                weight_kg: document.getElementById('smWeight')?.value || {{ donor.weight_kg if donor and donor.weight_kg else 65 }},
-                city: document.getElementById('smCity')?.value || "{{ donor.city if donor and donor.city else 'Central Metro' }}",
-                district: "{{ donor.district if donor and donor.district else 'District 1' }}",
-                answers: answers,
-                consent: true
+                weight_kg: document.getElementById('smWeight')?.value || {{ donor.weight_kg if donor and donor.weight_kg else 'null' }},
+                city: document.getElementById('smCity')?.value || "{{ donor.city if donor and donor.city else '' }}",
+                district: "{{ donor.district if donor and donor.district else '' }}",
+                answers: answers
             };
 
             const csrfToken = document.querySelector('input[name="csrf_token"]')?.value || '';

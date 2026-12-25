@@ -32,7 +32,15 @@ class Donor:
         medical_notes: Optional[str] = None,
         is_demo: bool = False
     ) -> int:
-        """Creates a donor profile linked 1-to-1 with a user record."""
+        """Creates a donor profile linked 1-to-1 with a user record.
+        New donors with no prior donation history strictly receive last_donation_date = NULL and total_donations = 0.
+        """
+        clean_last_donation = None
+        if last_donation_date is not None:
+            raw_ld = str(last_donation_date).strip()
+            if raw_ld and raw_ld.lower() not in ("null", "none", "0000-00-00"):
+                clean_last_donation = raw_ld[:10]
+
         query = """
             INSERT INTO donor_profiles (
                 user_id, blood_group, gender, date_of_birth, weight_kg,
@@ -42,7 +50,7 @@ class Donor:
             ) VALUES (
                 %s, %s, %s, %s, %s,
                 %s, %s, %s, %s,
-                %s, TRUE, %s,
+                %s, FALSE, %s,
                 %s, 0, %s, %s
             );
         """
@@ -51,7 +59,7 @@ class Donor:
             (
                 user_id, blood_group, gender, date_of_birth, weight_kg,
                 state, city, district, pin_code,
-                last_donation_date, is_discoverable,
+                clean_last_donation, is_discoverable,
                 contact_preference, medical_notes, is_demo
             ),
             commit=True
@@ -206,18 +214,71 @@ class Donor:
         return True
 
     @staticmethod
-    def record_donation(user_id: int, donation_date: Optional[date] = None) -> bool:
-        """Updates last donation date and increments total donation count."""
-        if donation_date is None:
-            donation_date = date.today()
+    def record_donation(user_id: int, donation_date: date) -> str:
+        """
+        Records a genuine completed blood donation.
+        Returns:
+          - "recorded": updated successfully
+          - "duplicate": donation_date already matches last_donation_date (prevents double counting)
+          - "not_found": donor profile does not exist
+        """
+        existing = execute_query(
+            "SELECT id, last_donation_date FROM donor_profiles WHERE user_id = %s LIMIT 1;",
+            (user_id,),
+            fetchone=True,
+        )
+        if not existing:
+            return "not_found"
+
+        prev_ld = existing.get("last_donation_date")
+        if prev_ld is not None and str(prev_ld)[:10] == str(donation_date)[:10]:
+            return "duplicate"
+
         query = """
-            UPDATE donor_profiles 
+            UPDATE donor_profiles
             SET last_donation_date = %s,
                 total_donations = total_donations + 1
             WHERE user_id = %s;
         """
         execute_query(query, (donation_date, user_id), commit=True)
-        return True
+        return "recorded"
+
+    @staticmethod
+    def correct_donation_record(
+        user_id: int,
+        total_donations: int,
+        last_donation_date: Optional[date],
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Administrative correction for erroneous donor donation counts or dates.
+        Returns {'before': ..., 'after': ...} or None if no donor profile exists.
+        """
+        before = execute_query(
+            "SELECT user_id, total_donations, last_donation_date, is_available FROM donor_profiles WHERE user_id = %s LIMIT 1;",
+            (user_id,),
+            fetchone=True,
+        )
+        if not before:
+            return None
+
+        clean_count = max(0, int(total_donations))
+        clean_date = last_donation_date if clean_count > 0 else None
+        execute_query(
+            """
+            UPDATE donor_profiles
+            SET total_donations = %s,
+                last_donation_date = %s
+            WHERE user_id = %s;
+            """,
+            (clean_count, clean_date, user_id),
+            commit=True,
+        )
+        after = execute_query(
+            "SELECT user_id, total_donations, last_donation_date, is_available FROM donor_profiles WHERE user_id = %s LIMIT 1;",
+            (user_id,),
+            fetchone=True,
+        )
+        return {"before": before, "after": after}
 
     @staticmethod
     def get_gps_schema_support() -> Dict[str, bool]:
@@ -528,9 +589,9 @@ class Donor:
             pass
 
         return {
-            "total_donors": 8,
-            "active_donors": 6,
-            "total_donations_facilitated": 42
+            "total_donors": 0,
+            "active_donors": 0,
+            "total_donations_facilitated": 0
         }
 
     @staticmethod

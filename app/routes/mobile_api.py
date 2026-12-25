@@ -36,6 +36,8 @@ from app.services.donor_service import (
     DONOR_SCREENING_QUESTIONS,
     check_eligibility,
     evaluate_donor_availability,
+    get_today_local,
+    parse_iso_date,
     parse_screening_metadata,
 )
 from app.services.location_service import (
@@ -46,6 +48,13 @@ from app.services.location_service import (
     validate_coordinates,
 )
 from app.services.matching_service import RBC_COMPATIBILITY_MAP, get_compatible_donors
+from app.services.push_service import (
+    EMERGENCY_CHANNEL_ID,
+    GENERAL_CHANNEL_ID,
+    has_device_tokens_table,
+    is_valid_expo_push_token,
+    send_push_to_users,
+)
 from app.services.security import (
     csrf_exempt,
     rate_limit,
@@ -382,7 +391,9 @@ def mobile_register():
         district = str(donor_data.get("district") or data.get("district") or "District 1").strip()
         state = str(donor_data.get("state") or data.get("state") or "Metro State").strip()
         pin_code = str(donor_data.get("pin_code") or "00000").strip() or "00000"
-        last_donation = donor_data.get("last_donation_date") or None
+        never_donated = bool(donor_data.get("never_donated") or data.get("never_donated"))
+        last_donation = None if never_donated else parse_iso_date(donor_data.get("last_donation_date"))
+        last_donation_iso = last_donation.isoformat() if last_donation else None
         answers = donor_data.get("answers") if isinstance(donor_data.get("answers"), dict) else {}
         consent = bool(donor_data.get("consent", True))
 
@@ -451,7 +462,7 @@ def mobile_register():
                 city=city,
                 district=district,
                 pin_code=pin_code,
-                last_donation_date=last_donation,
+                last_donation_date=last_donation_iso,
                 contact_preference=str(donor_data.get("contact_preference") or "both").lower(),
                 is_discoverable=bool(donor_data.get("is_discoverable", True)),
                 medical_notes=notes_json,
@@ -471,7 +482,7 @@ def mobile_register():
                 "city": city,
                 "district": district,
                 "state": state,
-                "last_donation_date": last_donation,
+                "last_donation_date": last_donation_iso,
                 "medical_notes": notes_json,
                 "total_donations": 0,
             }
@@ -1148,26 +1159,50 @@ def mobile_donor_profile():
 def mobile_record_donation():
     user = request.mobile_user  # type: ignore[attr-defined]
     data = request.get_json(silent=True) or {}
-    donation_date_str = str(data.get("donation_date") or "").strip() or str(date.today())
-    try:
-        parsed = datetime.strptime(donation_date_str, "%Y-%m-%d").date()
-    except ValueError:
+    donation_date_str = str(data.get("donation_date") or "").strip()
+    if not donation_date_str:
+        return jsonify({
+            "success": False,
+            "message": "Please enter the actual completed donation date (YYYY-MM-DD).",
+        }), 400
+    parsed = parse_iso_date(donation_date_str)
+    if not parsed:
         return jsonify({"success": False, "message": "Invalid date format. Use YYYY-MM-DD."}), 400
-    if parsed > date.today():
+    today_ist = get_today_local()
+    if parsed > today_ist:
         return jsonify({"success": False, "message": "Donation date cannot be in the future."}), 400
 
     db_ok = is_db_online()
     if db_ok:
-        Donor.record_donation(user["id"], parsed)
-        # Re-evaluate mandatory 90-day cooldown and auto-pause if inside cooldown
+        outcome = Donor.record_donation(user["id"], parsed)
+        if outcome == "not_found":
+            return jsonify({"success": False, "message": "Donor profile not found. Complete your donor profile first."}), 404
+        if outcome == "duplicate":
+            return jsonify({
+                "success": False,
+                "message": f"A donation on {parsed.isoformat()} is already recorded for your account.",
+            }), 409
+        # Re-evaluate mandatory donation cooldown and auto-pause if inside cooldown
         donor = Donor.find_by_user_id(user["id"])
         if donor:
-            can_enable, _, _ = evaluate_donor_availability(donor)
+            can_enable, _, eligibility = evaluate_donor_availability(donor)
             if bool(donor.get("is_available")) and not can_enable:
                 Donor.set_availability(user["id"], False)
+                donor["is_available"] = False
+            next_date = eligibility.get("next_eligible_date") or eligibility.get("eligible_from")
+            return jsonify(_json_safe({
+                "success": True,
+                "donor": donor,
+                "eligibility": eligibility,
+                "message": (
+                    f"Donation recorded for {parsed.isoformat()}. Next eligible date: {next_date}."
+                    if next_date
+                    else f"Donation recorded for {parsed.isoformat()}. Thank you for saving lives."
+                ),
+            }))
     elif not _is_dev_or_test():
         return jsonify({"success": False, "message": "Database connection offline."}), 503
-    return jsonify({"success": True, "message": "Donation recorded! Your cooldown status has been updated."})
+    return jsonify({"success": True, "message": f"Donation recorded for {parsed.isoformat()}."})
 
 
 # ==============================================================================
@@ -1337,6 +1372,22 @@ def mobile_volunteer(request_id: int):
                 notification_type="REQUEST_UPDATE",
                 reference_id=request_id,
             )
+            # Privacy-safe lock-screen push alert (no patient or donor personal details)
+            try:
+                send_push_to_users(
+                    user_ids=[int(req["requester_user_id"])],
+                    title="Donor Volunteer Offer Received",
+                    body=f"A compatible donor offered to help with request #REQ-{request_id:04d}. Open LifeLink to view.",
+                    data={
+                        "screen": "request",
+                        "request_id": request_id,
+                        "notification_type": "REQUEST_UPDATE",
+                    },
+                    channel_id=EMERGENCY_CHANNEL_ID,
+                    priority="high",
+                )
+            except Exception:
+                pass
     except Exception as e:
         logger.warning(f"Error recording mobile volunteer offer for #{request_id}: {e}")
         if not _is_dev_or_test():
@@ -1420,34 +1471,186 @@ def mobile_delete_notification(notif_id: int):
 @mobile_auth_required
 def mobile_register_device_token():
     """
-    Stores an FCM / Expo push token when the 'device_tokens' table is present.
-    Degrades gracefully without failing if the optional table has not been migrated yet.
+    Stores a validated Expo Push Token (ExponentPushToken[...]) securely in MySQL.
+    Never mixes incompatible raw FCM tokens with Expo Push API tokens.
     """
     user = request.mobile_user  # type: ignore[attr-defined]
     data = request.get_json(silent=True) or {}
     token = str(data.get("token") or "").strip()
     platform = str(data.get("platform") or "android").strip().lower()
-    if not token or len(token) < 10:
-        return jsonify({"success": False, "message": "Valid device push token is required."}), 400
+    if platform not in ("android", "ios", "web"):
+        platform = "android"
+    device_label = str(data.get("device_label") or "").strip()[:120] or None
 
-    db_ok, _, details = test_db_connection()
-    if db_ok and "device_tokens" in (details.get("tables") or []):
-        execute_query(
-            """
-            INSERT INTO device_tokens (user_id, token, platform, is_active)
-            VALUES (%s, %s, %s, TRUE)
-            ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), platform = VALUES(platform), is_active = TRUE;
-            """,
-            (user["id"], token, platform[:20]),
-            commit=True,
-        )
-        return jsonify({"success": True, "persisted": True, "message": "Device registered for push notifications."})
+    if not is_valid_expo_push_token(token):
+        return jsonify({
+            "success": False,
+            "persisted": False,
+            "push_enabled": False,
+            "message": "Invalid push token format. Expected an Expo push token (ExponentPushToken[...]).",
+        }), 400
 
-    logger.info(f"Push token received for user #{user['id']} ({platform}); device_tokens table not yet migrated.")
+    db_ok = is_db_online()
+    if not db_ok:
+        if _is_dev_or_test():
+            return jsonify({
+                "success": True,
+                "persisted": False,
+                "push_enabled": False,
+                "message": "Push token format verified (testing mode — database offline).",
+            })
+        return jsonify({
+            "success": False,
+            "persisted": False,
+            "push_enabled": False,
+            "message": "Database connection offline. Please retry.",
+        }), 503
+
+    if not has_device_tokens_table():
+        logger.warning(f"Push token received for user #{user['id']}, but device_tokens table is missing.")
+        return jsonify({
+            "success": False,
+            "persisted": False,
+            "push_enabled": False,
+            "migration_required": True,
+            "message": "Server push database table is not ready yet. Apply migrations/003_device_tokens.sql on MySQL.",
+        }), 503
+
+    execute_query(
+        """
+        INSERT INTO device_tokens (user_id, token, platform, device_label, is_active, last_seen_at)
+        VALUES (%s, %s, %s, %s, TRUE, CURRENT_TIMESTAMP)
+        ON DUPLICATE KEY UPDATE
+            user_id = VALUES(user_id),
+            platform = VALUES(platform),
+            device_label = COALESCE(VALUES(device_label), device_label),
+            is_active = TRUE,
+            last_seen_at = CURRENT_TIMESTAMP;
+        """,
+        (user["id"], token, platform, device_label),
+        commit=True,
+    )
     return jsonify({
         "success": True,
-        "persisted": False,
-        "message": "Push token accepted (apply Firebase/device_tokens migration to enable server push delivery).",
+        "persisted": True,
+        "push_enabled": True,
+        "message": "Push Notifications Enabled",
+    })
+
+
+@mobile_api_bp.route("/device-tokens/status", methods=["GET"])
+@mobile_auth_required
+def mobile_device_token_status():
+    """Returns whether this user has at least one active Expo Push Token saved in MySQL."""
+    user = request.mobile_user  # type: ignore[attr-defined]
+    if not is_db_online() or not has_device_tokens_table():
+        return jsonify({
+            "success": True,
+            "push_enabled": False,
+            "table_ready": has_device_tokens_table() if is_db_online() else False,
+            "active_devices": 0,
+        })
+    row = execute_query(
+        "SELECT COUNT(*) AS cnt FROM device_tokens WHERE user_id = %s AND is_active = TRUE;",
+        (user["id"],),
+        fetchone=True,
+    ) or {}
+    cnt = int(row.get("cnt") or 0)
+    return jsonify({
+        "success": True,
+        "push_enabled": cnt > 0,
+        "table_ready": True,
+        "active_devices": cnt,
+    })
+
+
+@mobile_api_bp.route("/device-tokens", methods=["DELETE"])
+@csrf_exempt
+@mobile_auth_required
+def mobile_unregister_device_token():
+    """Deactivates a device push token (e.g. on sign-out or disabling alerts)."""
+    user = request.mobile_user  # type: ignore[attr-defined]
+    data = request.get_json(silent=True) or {}
+    token = str(data.get("token") or "").strip()
+    if is_db_online() and has_device_tokens_table():
+        if token:
+            execute_query(
+                "UPDATE device_tokens SET is_active = FALSE WHERE user_id = %s AND token = %s;",
+                (user["id"], token),
+                commit=True,
+            )
+        else:
+            execute_query(
+                "UPDATE device_tokens SET is_active = FALSE WHERE user_id = %s;",
+                (user["id"],),
+                commit=True,
+            )
+    return jsonify({"success": True, "push_enabled": False, "message": "Device push alerts disabled."})
+
+
+@mobile_api_bp.route("/admin/alerts", methods=["POST"])
+@csrf_exempt
+@mobile_role_required("admin")
+def mobile_admin_send_alert():
+    """Sends an administrator alert (in-app + Expo Push API) with audit log."""
+    admin_user = request.mobile_user  # type: ignore[attr-defined]
+    data = request.get_json(silent=True) or {}
+    title = str(data.get("title") or "").strip()[:120]
+    message = str(data.get("message") or "").strip()[:500]
+    audience = str(data.get("audience") or "all").strip().lower()
+    if not title or not message:
+        return jsonify({"success": False, "message": "Alert title and message are required."}), 400
+
+    db_ok = is_db_online()
+    if not db_ok and not _is_dev_or_test():
+        return jsonify({"success": False, "message": "Database connection offline."}), 503
+
+    recipient_ids: List[int] = []
+    push_result = {"sent": 0, "failed": 0, "deactivated": 0, "token_count": 0}
+    if db_ok:
+        if audience in ("donor", "donors"):
+            rows = execute_query("SELECT id FROM users WHERE is_active = TRUE AND role = 'donor' LIMIT 200;", fetchall=True) or []
+        elif audience in ("patient", "patients"):
+            rows = execute_query("SELECT id FROM users WHERE is_active = TRUE AND role = 'patient' LIMIT 200;", fetchall=True) or []
+        else:
+            rows = execute_query("SELECT id FROM users WHERE is_active = TRUE LIMIT 200;", fetchall=True) or []
+
+        for r in rows:
+            uid = int(r["id"])
+            recipient_ids.append(uid)
+            try:
+                Notification.create(
+                    user_id=uid,
+                    title=title,
+                    message=message,
+                    notification_type="SYSTEM",
+                )
+            except Exception:
+                pass
+
+        if recipient_ids:
+            push_result = send_push_to_users(
+                user_ids=recipient_ids,
+                title=title,
+                body=message[:180],
+                data={"screen": "notifications", "notification_type": "ADMIN_ALERT"},
+                channel_id=EMERGENCY_CHANNEL_ID,
+                priority="high",
+            )
+
+        AdminActivityLog.log(
+            admin_user_id=admin_user["id"],
+            action_type="ADMIN_ALERT_SENT",
+            target_entity="notifications",
+            description=f"Sent admin alert '{title}' to {len(recipient_ids)} users (audience={audience}, push_sent={push_result['sent']})",
+            ip_address=request.remote_addr,
+        )
+
+    return jsonify({
+        "success": True,
+        "recipients": len(recipient_ids),
+        "push": push_result,
+        "message": f"Administrator alert dispatched to {len(recipient_ids)} users ({push_result['sent']} push sent).",
     })
 
 
@@ -1569,6 +1772,82 @@ def mobile_admin_audit_logs():
     except Exception:
         logs = []
     return jsonify(_json_safe({"success": True, "logs": logs}))
+
+
+@mobile_api_bp.route("/admin/donors/<int:user_id>/correct-donation", methods=["POST"])
+@csrf_exempt
+@mobile_role_required("admin")
+def mobile_admin_correct_donation(user_id: int):
+    """Authorized admin correction of erroneous donation counts/dates with mandatory audit log."""
+    admin_user = request.mobile_user  # type: ignore[attr-defined]
+    data = request.get_json(silent=True) or {}
+    reason = str(data.get("reason") or "").strip()
+    if len(reason) < 5:
+        return jsonify({"success": False, "message": "A clear correction reason (min 5 chars) is required for audit logging."}), 400
+
+    try:
+        total_donations = int(data.get("total_donations", 0))
+    except (ValueError, TypeError):
+        return jsonify({"success": False, "message": "total_donations must be a non-negative integer."}), 400
+    if total_donations < 0 or total_donations > 200:
+        return jsonify({"success": False, "message": "total_donations must be between 0 and 200."}), 400
+
+    raw_date = data.get("last_donation_date")
+    parsed_date = None
+    if total_donations > 0 and raw_date not in (None, ""):
+        parsed_date = parse_iso_date(raw_date)
+        if not parsed_date:
+            return jsonify({"success": False, "message": "Invalid last_donation_date format. Use YYYY-MM-DD or null."}), 400
+        if parsed_date > get_today_local():
+            return jsonify({"success": False, "message": "last_donation_date cannot be in the future."}), 400
+
+    db_ok = is_db_online()
+    if not db_ok and not _is_dev_or_test():
+        return jsonify({"success": False, "message": "Database connection offline."}), 503
+
+    if db_ok:
+        result = Donor.correct_donation_record(user_id, total_donations, parsed_date)
+        if not result:
+            return jsonify({"success": False, "message": "Donor profile not found."}), 404
+        before = result["before"] or {}
+        after = result["after"] or {}
+
+        # Re-evaluate cooldown safety after correction
+        donor = Donor.find_by_user_id(user_id)
+        if donor:
+            can_enable, _, eligibility = evaluate_donor_availability(donor)
+            if bool(donor.get("is_available")) and not can_enable:
+                Donor.set_availability(user_id, False)
+                donor["is_available"] = False
+        else:
+            eligibility = {}
+
+        AdminActivityLog.log(
+            admin_user_id=admin_user["id"],
+            action_type="DONATION_RECORD_CORRECTED",
+            target_entity="donor_profiles",
+            target_id=user_id,
+            description=(
+                f"Corrected donor #{user_id}: total_donations "
+                f"{before.get('total_donations')} -> {after.get('total_donations')}, "
+                f"last_donation_date {before.get('last_donation_date')} -> {after.get('last_donation_date')}. "
+                f"Reason: {reason}"
+            ),
+            ip_address=request.remote_addr,
+        )
+        return jsonify(_json_safe({
+            "success": True,
+            "message": f"Donation record corrected for donor #{user_id}.",
+            "donor": donor,
+            "eligibility": eligibility,
+        }))
+
+    return jsonify(_json_safe({
+        "success": True,
+        "message": f"Donation record correction validated for donor #{user_id} (testing mode).",
+        "total_donations": total_donations,
+        "last_donation_date": parsed_date.isoformat() if parsed_date else None,
+    }))
 
 
 @mobile_api_bp.route("/admin/donors/<int:user_id>/verify", methods=["POST"])

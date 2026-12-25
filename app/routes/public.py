@@ -632,7 +632,11 @@ def api_auth_register():
         city = (donor_data.get("city") or data.get("city") or "Central Metro").strip()
         district = (donor_data.get("district") or data.get("district") or "District 1").strip()
         state = (donor_data.get("state") or data.get("state") or "Metro State").strip()
-        last_donation = donor_data.get("last_donation_date") or data.get("last_donation_date") or None
+        from app.services.donor_service import parse_iso_date
+        never_donated = donor_data.get("never_donated") in (True, "true", "1", 1, "on") or data.get("never_donated") in (True, "true", "1", 1, "on")
+        raw_ld = None if never_donated else (donor_data.get("last_donation_date") or data.get("last_donation_date") or None)
+        parsed_ld = parse_iso_date(raw_ld)
+        last_donation = parsed_ld.isoformat() if parsed_ld else None
         answers = donor_data.get("answers") or {}
 
         notes_payload = {
