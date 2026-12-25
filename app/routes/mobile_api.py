@@ -51,6 +51,7 @@ from app.services.matching_service import RBC_COMPATIBILITY_MAP, get_compatible_
 from app.services.push_service import (
     EMERGENCY_CHANNEL_ID,
     GENERAL_CHANNEL_ID,
+    fetch_expo_push_receipts,
     has_device_tokens_table,
     is_valid_expo_push_token,
     send_push_to_users,
@@ -874,6 +875,18 @@ def mobile_contact_donor():
             message=f"{requester_name} requested urgent blood donation coordination. Reach out at {requester_phone}. Notes: {case_notes}",
             notification_type="EMERGENCY_ALERT",
         )
+        # Privacy-safe lock-screen push alert (no requester phone or private notes)
+        try:
+            send_push_to_users(
+                user_ids=[int(donor_user_id)],
+                title="Urgent Blood Contact Alert",
+                body="Someone requested urgent blood donation coordination. Open LifeLink to view details.",
+                data={"screen": "notifications", "notification_type": "EMERGENCY_ALERT"},
+                channel_id=EMERGENCY_CHANNEL_ID,
+                priority="high",
+            )
+        except Exception as pe:
+            logger.warning(f"Push delivery skipped for contact request to user #{donor_user_id}: {pe}")
     elif not _is_dev_or_test():
         return jsonify({"success": False, "message": "Database connection offline."}), 503
 
@@ -1586,6 +1599,55 @@ def mobile_unregister_device_token():
                 commit=True,
             )
     return jsonify({"success": True, "push_enabled": False, "message": "Device push alerts disabled."})
+
+
+@mobile_api_bp.route("/admin/push-test", methods=["POST"])
+@csrf_exempt
+@mobile_role_required("admin")
+def mobile_admin_push_test():
+    """
+    Sends an isolated test push notification ONLY to the signed-in administrator's
+    own registered device(s). Never notifies real donors and never exposes raw tokens.
+    """
+    admin_user = request.mobile_user  # type: ignore[attr-defined]
+    if not is_db_online() or not has_device_tokens_table():
+        return jsonify({"success": False, "message": "Push database table is not ready."}), 503
+
+    push_result = send_push_to_users(
+        user_ids=[int(admin_user["id"])],
+        title="LifeLink Test Alert",
+        body="Real-time push notification delivery test (admin device only).",
+        data={"screen": "notifications", "notification_type": "ADMIN_TEST"},
+        channel_id=EMERGENCY_CHANNEL_ID,
+        priority="high",
+    )
+    return jsonify({
+        "success": True,
+        "channel_id": EMERGENCY_CHANNEL_ID,
+        "active_tokens": push_result.get("token_count", 0),
+        "sent": push_result.get("sent", 0),
+        "failed": push_result.get("failed", 0),
+        "deactivated": push_result.get("deactivated", 0),
+        "ticket_ids": push_result.get("ticket_ids", []),
+        "ticket_errors": push_result.get("ticket_errors", []),
+        "message": (
+            f"Test push sent to {push_result.get('sent', 0)} admin device(s)."
+            if push_result.get("sent", 0) > 0
+            else "No push was delivered — verify token registration and ticket_errors."
+        ),
+    })
+
+
+@mobile_api_bp.route("/admin/push-receipts", methods=["GET"])
+@mobile_role_required("admin")
+def mobile_admin_push_receipts():
+    """Inspects Expo Push Receipts for FCM V1 delivery diagnostics (never exposes tokens)."""
+    raw_ids = str(request.args.get("ids") or "").strip()
+    ids = [x.strip() for x in raw_ids.split(",") if x.strip()]
+    if not ids:
+        return jsonify({"success": False, "message": "Provide comma-separated ticket IDs via ?ids=..."}), 400
+    receipts = fetch_expo_push_receipts(ids)
+    return jsonify({"success": True, **receipts})
 
 
 @mobile_api_bp.route("/admin/alerts", methods=["POST"])

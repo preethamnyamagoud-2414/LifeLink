@@ -266,6 +266,19 @@ def contact_donor_request():
             message=f"{requester_name} has requested urgent blood donation coordination. Reach out at {requester_phone}. Notes: {case_notes}",
             notification_type="EMERGENCY_ALERT"
         )
+        # Privacy-safe lock-screen push alert (no requester phone or notes exposed)
+        try:
+            from app.services.push_service import EMERGENCY_CHANNEL_ID, send_push_to_users
+            send_push_to_users(
+                user_ids=[int(donor_user_id)],
+                title="Urgent Blood Contact Alert",
+                body="Someone requested urgent blood donation coordination. Open LifeLink to view details.",
+                data={"screen": "notifications", "notification_type": "EMERGENCY_ALERT"},
+                channel_id=EMERGENCY_CHANNEL_ID,
+                priority="high",
+            )
+        except Exception:
+            pass
 
     return jsonify({
         "success": True,

@@ -347,6 +347,22 @@ def volunteer(request_id: int):
                     notification_type="REQUEST_UPDATE",
                     reference_id=request_id
                 )
+                try:
+                    from app.services.push_service import EMERGENCY_CHANNEL_ID, send_push_to_users
+                    send_push_to_users(
+                        user_ids=[int(req["requester_user_id"])],
+                        title="Donor Volunteer Offer Received",
+                        body=f"A compatible donor offered to help with request #REQ-{request_id:04d}. Open LifeLink to view.",
+                        data={
+                            "screen": "request",
+                            "request_id": request_id,
+                            "notification_type": "REQUEST_UPDATE",
+                        },
+                        channel_id=EMERGENCY_CHANNEL_ID,
+                        priority="high",
+                    )
+                except Exception:
+                    pass
         except Exception as e:
             logger.warning(f"Error recording volunteer offer for request #{request_id}: {e}")
             if not (current_app.config.get("TESTING") or os.getenv("FLASK_ENV") == "development"):

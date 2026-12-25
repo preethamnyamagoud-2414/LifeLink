@@ -22,9 +22,11 @@ from typing import Any, Dict, List, Optional, Sequence
 logger = logging.getLogger(__name__)
 
 EXPO_PUSH_ENDPOINT = "https://exp.host/--/api/v2/push/send"
+EXPO_RECEIPTS_ENDPOINT = "https://exp.host/--/api/v2/push/getReceipts"
 EXPO_BATCH_SIZE = 100
-EMERGENCY_CHANNEL_ID = "emergency-alerts"
-GENERAL_CHANNEL_ID = "general-updates"
+# Versioned v2 channel IDs prevent Android 8+ from keeping an older silent/low-importance channel locked
+EMERGENCY_CHANNEL_ID = "lifelink-emergency-v2"
+GENERAL_CHANNEL_ID = "lifelink-updates-v2"
 
 _EXPO_TOKEN_RE = re.compile(r"^(?:ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_\-:.]+\]$")
 
@@ -114,18 +116,70 @@ def build_push_message(
         "ttl": ttl_seconds,
         "data": data or {},
         "badge": 1,
-        "_displayInForeground": True,
     }
+
+
+def fetch_expo_push_receipts(ticket_ids: Sequence[str], timeout_s: int = 10) -> Dict[str, Any]:
+    """
+    Fetches Expo Push Receipts to verify downstream FCM V1 delivery status.
+    Automatically deactivates any token reported as DeviceNotRegistered.
+    Never returns raw device tokens.
+    """
+    clean_ids = [str(tid).strip() for tid in ticket_ids if tid]
+    if not clean_ids:
+        return {"receipts": {}, "errors": []}
+
+    req = urllib.request.Request(
+        EXPO_RECEIPTS_ENDPOINT,
+        data=json.dumps({"ids": clean_ids[:EXPO_BATCH_SIZE]}).encode("utf-8"),
+        headers={
+            "Accept": "application/json",
+            "Accept-Encoding": "identity",
+            "Content-Type": "application/json",
+            "User-Agent": "LifeLink-Backend/1.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            raw = resp.read().decode("utf-8", "replace")
+            parsed = json.loads(raw) if raw else {}
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, Exception) as exc:
+        logger.warning(f"Expo Push Receipts fetch failed: {exc}")
+        return {"receipts": {}, "errors": [str(exc)]}
+
+    data = parsed.get("data") if isinstance(parsed, dict) else {}
+    if not isinstance(data, dict):
+        return {"receipts": {}, "errors": []}
+
+    safe_receipts: Dict[str, Dict[str, Any]] = {}
+    errors: List[Dict[str, Any]] = []
+    for tid, info in data.items():
+        if not isinstance(info, dict):
+            continue
+        status = info.get("status")
+        details = info.get("details") if isinstance(info.get("details"), dict) else {}
+        err_code = details.get("error")
+        safe_receipts[tid] = {
+            "status": status,
+            "error": err_code,
+            "message": info.get("message") if status != "ok" else None,
+        }
+        if status != "ok":
+            errors.append({"id": tid, "error": err_code, "message": info.get("message")})
+    return {"receipts": safe_receipts, "errors": errors}
 
 
 def send_expo_push_messages(messages: List[Dict[str, Any]], timeout_s: int = 10) -> Dict[str, Any]:
     """Sends a batch of messages to the Expo Push API and processes ticket errors."""
     if not messages:
-        return {"sent": 0, "failed": 0, "deactivated": 0}
+        return {"sent": 0, "failed": 0, "deactivated": 0, "ticket_ids": [], "ticket_errors": []}
 
     sent = 0
     failed = 0
     deactivated = 0
+    ticket_ids: List[str] = []
+    ticket_errors: List[Dict[str, Any]] = []
 
     for i in range(0, len(messages), EXPO_BATCH_SIZE):
         chunk = messages[i : i + EXPO_BATCH_SIZE]
@@ -148,11 +202,13 @@ def send_expo_push_messages(messages: List[Dict[str, Any]], timeout_s: int = 10)
         except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, Exception) as exc:
             logger.warning(f"Expo Push API request failed: {exc}")
             failed += len(chunk)
+            ticket_errors.append({"error": "NetworkOrHttpError", "message": str(exc)})
             continue
 
         tickets = parsed.get("data") if isinstance(parsed, dict) else []
         if not isinstance(tickets, list):
             failed += len(chunk)
+            ticket_errors.append({"error": "MalformedResponse", "message": "Expo Push API returned unexpected format."})
             continue
 
         for msg, ticket in zip(chunk, tickets):
@@ -162,16 +218,26 @@ def send_expo_push_messages(messages: List[Dict[str, Any]], timeout_s: int = 10)
             status = ticket.get("status")
             if status == "ok":
                 sent += 1
+                tid = ticket.get("id")
+                if tid:
+                    ticket_ids.append(str(tid))
             else:
                 failed += 1
                 details = ticket.get("details") or {}
                 err_code = details.get("error") if isinstance(details, dict) else None
+                ticket_errors.append({"error": err_code, "message": ticket.get("message")})
                 if err_code == "DeviceNotRegistered":
                     deactivate_token(msg.get("to", ""))
                     deactivated += 1
                 logger.info(f"Expo push ticket error ({err_code}): {ticket.get('message')}")
 
-    return {"sent": sent, "failed": failed, "deactivated": deactivated}
+    return {
+        "sent": sent,
+        "failed": failed,
+        "deactivated": deactivated,
+        "ticket_ids": ticket_ids,
+        "ticket_errors": ticket_errors,
+    }
 
 
 def send_push_to_users(

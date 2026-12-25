@@ -116,7 +116,81 @@ class TestExpoPushNotifications(unittest.TestCase):
             self.assertEqual(res["sent"], 1)
             self.assertEqual(res["failed"], 1)
             self.assertEqual(res["deactivated"], 1)
+            self.assertEqual(res["ticket_ids"], ["ticket-1"])
             mock_deactivate.assert_called_once_with("ExponentPushToken[Stale_2]")
+
+    def test_contact_alert_triggers_privacy_safe_push_and_v2_channel(self):
+        self.assertEqual(EMERGENCY_CHANNEL_ID, "lifelink-emergency-v2")
+        with patch("app.routes.mobile_api.test_db_connection", return_value=(True, "OK", {})), \
+             patch("app.routes.mobile_api.Notification.create") as mock_inapp, \
+             patch("app.routes.mobile_api.send_push_to_users") as mock_push:
+            res = self.client.post(
+                "/api/mobile/donors/contact-request",
+                json={
+                    "donor_user_id": 15,
+                    "requester_name": "Confidential Caller",
+                    "requester_phone": "+91-9845012345",
+                    "case_notes": "Private ICU Ward 4",
+                },
+            )
+            self.assertEqual(res.status_code, 200)
+            mock_inapp.assert_called_once()
+            mock_push.assert_called_once()
+            kw = mock_push.call_args.kwargs
+            self.assertEqual(kw["user_ids"], [15])
+            self.assertEqual(kw["channel_id"], "lifelink-emergency-v2")
+            self.assertEqual(kw["priority"], "high")
+            # Lock screen must NOT leak requester phone, name, or notes
+            self.assertNotIn("9845012345", kw["body"])
+            self.assertNotIn("Confidential Caller", kw["body"])
+            self.assertNotIn("Private ICU Ward 4", kw["body"])
+
+        # Web contact request endpoint also triggers push
+        with self.client.session_transaction() as sess:
+            sess["_csrf_token"] = "csrf-ok"
+        with patch("app.routes.public.test_db_connection", return_value=(True, "OK", {})), \
+             patch("app.routes.public.Notification.create") as mock_web_inapp, \
+             patch("app.services.push_service.send_push_to_users") as mock_web_push:
+            wres = self.client.post(
+                "/api/donors/contact-request",
+                headers={"X-CSRFToken": "csrf-ok"},
+                json={
+                    "donor_user_id": 15,
+                    "requester_name": "Confidential Caller",
+                    "requester_phone": "+91-9845012345",
+                    "case_notes": "Private ICU Ward 4",
+                },
+            )
+            self.assertEqual(wres.status_code, 200)
+            mock_web_inapp.assert_called_once()
+            mock_web_push.assert_called_once()
+            self.assertNotIn("9845012345", mock_web_push.call_args.kwargs["body"])
+
+    def test_admin_push_test_and_receipts_diagnostic(self):
+        admin_user = {"id": 1, "full_name": "Admin", "email": "admin@test.local", "role": "admin", "is_active": True}
+        donor_user = {"id": 2, "full_name": "Donor", "email": "donor@test.local", "role": "donor", "is_active": True}
+
+        # Non-admin blocked
+        with patch("app.routes.mobile_api.is_db_online", return_value=True), \
+             patch("app.routes.mobile_api.User.find_by_id", return_value=donor_user):
+            r = self.client.post("/api/mobile/admin/push-test", headers=self._auth(self.donor_token))
+            self.assertEqual(r.status_code, 403)
+
+        # Admin test targets ONLY admin's own user_id and exposes no raw tokens
+        with patch("app.routes.mobile_api.is_db_online", return_value=True), \
+             patch("app.routes.mobile_api.User.find_by_id", return_value=admin_user), \
+             patch("app.routes.mobile_api.has_device_tokens_table", return_value=True), \
+             patch("app.routes.mobile_api.send_push_to_users", return_value={
+                 "sent": 1, "failed": 0, "deactivated": 0, "token_count": 1,
+                 "ticket_ids": ["t-99"], "ticket_errors": [],
+             }) as mock_send:
+            ok = self.client.post("/api/mobile/admin/push-test", headers=self._auth(self.admin_token))
+            self.assertEqual(ok.status_code, 200)
+            data = ok.get_json()
+            self.assertEqual(mock_send.call_args.kwargs["user_ids"], [1])
+            self.assertEqual(data["channel_id"], "lifelink-emergency-v2")
+            self.assertNotIn("token", data)
+            self.assertEqual(data["ticket_ids"], ["t-99"])
 
     def test_emergency_dispatch_deduplicates_and_protects_lockscreen_privacy(self):
         duplicate_donors = [
