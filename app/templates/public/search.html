@@ -146,7 +146,8 @@
                 <!-- Location Banner with Geolocation Option -->
                 <div id="locationBanner" class="ll-location-banner" style="margin-bottom: 1.25rem;">
                     <i data-lucide="map-pin"></i>
-                    <span id="locationBannerText">Enable location access to discover active donors closest to you, with exact distance calculation.</span>
+                    <span id="locationBannerText">Enable location access to discover active donors closest to you, with
+                        exact distance calculation.</span>
                     <button type="button" id="useLocationBtn" class="btn btn-primary btn-sm">
                         <i data-lucide="crosshair"></i> Use My Current Location
                     </button>
@@ -157,6 +158,7 @@
                     <div class="search-input-wrapper" style="flex: 0 0 170px;">
                         <span class="search-input-icon"><i data-lucide="radar"></i></span>
                         <select name="radius_km" id="radiusSelect" class="search-input-field" style="cursor: pointer;">
+                            <option value="5">Within 5 km</option>
                             <option value="10">Within 10 km</option>
                             <option value="25" selected>Within 25 km</option>
                             <option value="50">Within 50 km</option>
@@ -165,13 +167,17 @@
                         </select>
                     </div>
 
-                    <div class="search-input-wrapper">
+                    <div class="search-input-wrapper ll-ac-wrap">
                         <span class="search-input-icon">
                             <i data-lucide="building-2"></i>
                         </span>
                         <input type="text" name="location" id="searchLocationInput" class="search-input-field"
-                            placeholder="Enter city, district, or area (e.g. Belagavi, Central Metro, District 1)"
-                            value="{{ selected_location or '' }}" aria-label="City or area location">
+                            placeholder="Type any Karnataka location (A-Z, e.g. Belagavi, Mysuru, Gokak)"
+                            value="{{ selected_location or '' }}" aria-label="City or area location"
+                            autocomplete="off" role="combobox" aria-autocomplete="list"
+                            aria-expanded="false" aria-controls="locationAutocompleteList">
+                        <div id="locationAutocompleteList" class="ll-ac-dropdown" role="listbox"
+                            aria-label="Location suggestions"></div>
                     </div>
 
                     <button type="submit" id="searchSubmitBtn" class="btn btn-primary btn-lg" style="height: 100%;">
@@ -229,7 +235,8 @@
                         style="font-weight: 700; color: var(--color-secondary); font-size: 1.15rem;">
                         {{ donors|length }} Verified {{ 'Donor' if donors|length == 1 else 'Donors' }} Found
                     </span>
-                    <span class="badge badge-neutral" id="resultsNearBadge" style="margin-left: 0.5rem; {% if not selected_location %}display: none;{% endif %}">
+                    <span class="badge badge-neutral" id="resultsNearBadge"
+                        style="margin-left: 0.5rem; {% if not selected_location %}display: none;{% endif %}">
                         {% if selected_location %}In: {{ selected_location }}{% endif %}
                     </span>
                     {% if selected_blood_group and selected_blood_group != 'ALL' %}
@@ -304,10 +311,8 @@
                             </div>
                         </div>
 
-                        <button class="btn btn-primary btn-block btn-sm"
-                            data-contact="{{ donor.user_id }}"
-                            data-name="{{ donor.display_name }}"
-                            data-bg="{{ donor.blood_group }}"
+                        <button class="btn btn-primary btn-block btn-sm" data-contact="{{ donor.user_id }}"
+                            data-name="{{ donor.display_name }}" data-bg="{{ donor.blood_group }}"
                             onclick="openContactModal({{ donor.user_id }}, '{{ donor.display_name }}', '{{ donor.blood_group }}')"
                             type="button">
                             <i data-lucide="send"></i> Request Emergency Contact

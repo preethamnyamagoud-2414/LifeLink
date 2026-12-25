@@ -391,6 +391,176 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Initialize A-Z Local Indexed Location Autocomplete (Karnataka)
+    const acList = $('locationAutocompleteList');
+    let locationIndex = {};
+    let allLocations = [];
+    let acMatches = [];
+    let acActiveIdx = -1;
+
+    function buildLocationIndex(items) {
+        allLocations = Array.isArray(items)
+            ? items.slice().sort((a, b) => (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase()))
+            : [];
+        locationIndex = {};
+        allLocations.forEach(item => {
+            const keys = new Set();
+            if (item.name) keys.add(item.name[0].toUpperCase());
+            (item.aliases || []).forEach(al => {
+                if (al && al[0]) keys.add(al[0].toUpperCase());
+            });
+            keys.forEach(k => {
+                if (!locationIndex[k]) locationIndex[k] = [];
+                locationIndex[k].push(item);
+            });
+        });
+    }
+
+    function filterLocalLocations(query) {
+        const q = (query || '').trim().toLowerCase();
+        if (!q || !allLocations.length) return [];
+        const pool = q.length === 1 ? (locationIndex[q[0].toUpperCase()] || []) : allLocations;
+        const scored = [];
+        const seen = new Set();
+        pool.forEach(item => {
+            const nameLow = (item.name || '').toLowerCase();
+            const aliasesLow = (item.aliases || []).map(a => String(a).toLowerCase());
+            const distLow = (item.district || '').toLowerCase();
+            let rank = null;
+            if (nameLow.startsWith(q)) rank = 0;
+            else if (aliasesLow.some(a => a.startsWith(q))) rank = 1;
+            else if (nameLow.includes(q) || aliasesLow.some(a => a.includes(q))) rank = 2;
+            else if (q.length >= 2 && distLow.includes(q)) rank = 3;
+            if (rank !== null) {
+                const uid = `${nameLow}|${distLow}`;
+                if (!seen.has(uid)) {
+                    seen.add(uid);
+                    scored.push({ rank, nameLow, item });
+                }
+            }
+        });
+        scored.sort((a, b) => a.rank - b.rank || a.nameLow.localeCompare(b.nameLow));
+        return scored.slice(0, 25).map(s => s.item);
+    }
+
+    function closeAc() {
+        if (!acList) return;
+        acList.classList.remove('open');
+        acList.innerHTML = '';
+        acMatches = [];
+        acActiveIdx = -1;
+        if (textLoc) textLoc.setAttribute('aria-expanded', 'false');
+    }
+
+    function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+    }
+
+    function selectLocation(item) {
+        if (!item || !textLoc) return;
+        textLoc.value = item.name;
+        coords = { lat: Number(item.lat), lng: Number(item.lng), accuracy: null };
+        if (radius) radius.disabled = false;
+        setBanner(
+            'is-ok',
+            `<strong>Selected:</strong> ${escapeHtml(item.name)} (${escapeHtml(item.district)}, Karnataka) • Coordinates loaded for distance search.`,
+            true,
+            '<i data-lucide="crosshair"></i> Use My Current Location'
+        );
+        closeAc();
+        search(true);
+    }
+
+    function renderAc(matches) {
+        if (!acList || !textLoc) return;
+        acMatches = matches;
+        acActiveIdx = -1;
+        if (!matches.length) {
+            acList.innerHTML = '<div class="ll-ac-empty">No matching locations found.</div>';
+            acList.classList.add('open');
+            textLoc.setAttribute('aria-expanded', 'true');
+            return;
+        }
+        acList.innerHTML = matches.map((m, idx) => {
+            const aliasNote = (m.aliases && m.aliases.length) ? ` (${escapeHtml(m.aliases[0])})` : '';
+            return `
+            <div class="ll-ac-item" role="option" data-ac-idx="${idx}">
+                <div>
+                    <div class="ll-ac-name">${escapeHtml(m.name)}${aliasNote}</div>
+                    <div class="ll-ac-meta">${escapeHtml(m.district)}, ${escapeHtml(m.state || 'Karnataka')}</div>
+                </div>
+                <span class="ll-ac-badge">${escapeHtml(m.type || 'Place')}</span>
+            </div>`;
+        }).join('');
+        acList.classList.add('open');
+        textLoc.setAttribute('aria-expanded', 'true');
+    }
+
+    function highlightAcItem() {
+        if (!acList) return;
+        acList.querySelectorAll('.ll-ac-item').forEach((el, idx) => {
+            el.classList.toggle('active', idx === acActiveIdx);
+            if (idx === acActiveIdx) el.scrollIntoView({ block: 'nearest' });
+        });
+    }
+
+    if (textLoc && acList) {
+        fetch('/static/data/karnataka_locations.json')
+            .then(r => (r.ok ? r.json() : []))
+            .then(data => buildLocationIndex(data))
+            .catch(() => {});
+
+        textLoc.addEventListener('input', () => {
+            const val = textLoc.value.trim();
+            if (!val) {
+                closeAc();
+                return;
+            }
+            if (allLocations.length) {
+                renderAc(filterLocalLocations(val));
+            } else {
+                fetch('/api/locations/autocomplete?q=' + encodeURIComponent(val))
+                    .then(r => (r.ok ? r.json() : { results: [] }))
+                    .then(d => renderAc(d.results || []))
+                    .catch(() => renderAc([]));
+            }
+        });
+
+        textLoc.addEventListener('keydown', e => {
+            if (!acList.classList.contains('open')) return;
+            if (e.key === 'ArrowDown' && acMatches.length) {
+                e.preventDefault();
+                acActiveIdx = (acActiveIdx + 1) % acMatches.length;
+                highlightAcItem();
+            } else if (e.key === 'ArrowUp' && acMatches.length) {
+                e.preventDefault();
+                acActiveIdx = (acActiveIdx - 1 + acMatches.length) % acMatches.length;
+                highlightAcItem();
+            } else if (e.key === 'Enter' && acActiveIdx >= 0 && acMatches[acActiveIdx]) {
+                e.preventDefault();
+                selectLocation(acMatches[acActiveIdx]);
+            } else if (e.key === 'Escape') {
+                closeAc();
+            }
+        });
+
+        acList.addEventListener('mousedown', e => {
+            const itemEl = e.target.closest('[data-ac-idx]');
+            if (!itemEl) return;
+            e.preventDefault();
+            const idx = Number(itemEl.dataset.acIdx);
+            if (acMatches[idx]) selectLocation(acMatches[idx]);
+        });
+
+        document.addEventListener('click', e => {
+            if (!textLoc.contains(e.target) && !acList.contains(e.target)) {
+                closeAc();
+            }
+        });
+    }
+
     // Initialize public navigation session if available
     if (window.LL && typeof LL.initPublicNav === 'function') {
         LL.initPublicNav().then(d => { me = d; }).catch(() => {});

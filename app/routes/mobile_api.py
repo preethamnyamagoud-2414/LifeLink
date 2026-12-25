@@ -32,6 +32,13 @@ from app.models.user import User
 from app.routes.public import FALLBACK_DEMO_DONORS
 from app.routes.requests import dispatch_emergency_notifications
 from app.services.donor_service import DONOR_SCREENING_QUESTIONS, check_eligibility
+from app.services.location_service import (
+    ALLOWED_RADIUS_KM,
+    HOSPITAL_VERIFICATION_DISCLAIMER,
+    KARNATAKA_DISTRICTS,
+    search_karnataka_locations,
+    validate_coordinates,
+)
 from app.services.matching_service import RBC_COMPATIBILITY_MAP, get_compatible_donors
 from app.services.security import (
     csrf_exempt,
@@ -190,7 +197,7 @@ def _user_summary(user: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _sanitize_donor_public(donor: Dict[str, Any], requested_bg: str = "ALL") -> Dict[str, Any]:
-    """Ensures zero private contact info leaks on public donor endpoints."""
+    """Ensures zero private contact info or exact residential coordinates leak publicly."""
     bg = donor.get("blood_group", "")
     return _json_safe({
         "id": donor.get("id"),
@@ -199,14 +206,19 @@ def _sanitize_donor_public(donor: Dict[str, Any], requested_bg: str = "ALL") -> 
         "blood_group": bg,
         "city": donor.get("city", ""),
         "district": donor.get("district", ""),
+        "village": donor.get("village"),
         "state": donor.get("state", ""),
         "is_available": bool(donor.get("is_available", False)),
         "total_donations": int(donor.get("total_donations") or 0),
         "donations_count": int(donor.get("donations_count") or donor.get("total_donations") or 0),
         "contact_preference": donor.get("contact_preference", "both"),
         "is_verified": bool(donor.get("is_verified", False)),
-        "is_demo": bool(donor.get("is_demo", False)),
         "exact_match": (requested_bg not in ("", "ALL") and bg == requested_bg),
+        "approximate_lat": donor.get("approximate_lat"),
+        "approximate_lng": donor.get("approximate_lng"),
+        "location_is_approximate": bool(donor.get("location_is_approximate", False)),
+        "distance_km": donor.get("distance_km"),
+        "match_disclaimer": HOSPITAL_VERIFICATION_DISCLAIMER,
     })
 
 
@@ -554,6 +566,161 @@ def mobile_reset_password():
 # 3. DONOR SEARCH, DETAILS & MEDIATED CONTACT
 # ==============================================================================
 
+@mobile_api_bp.route("/locations/karnataka", methods=["GET"])
+def mobile_karnataka_districts():
+    """Returns all 31 official districts of Karnataka with approximate HQ coordinates."""
+    return jsonify({
+        "success": True,
+        "state": "Karnataka",
+        "country": "India",
+        "count": len(KARNATAKA_DISTRICTS),
+        "allowed_radius_km": list(ALLOWED_RADIUS_KM),
+        "districts": KARNATAKA_DISTRICTS,
+    })
+
+
+@mobile_api_bp.route("/locations/autocomplete", methods=["GET"])
+def mobile_locations_autocomplete():
+    """Fast A-Z autocomplete over verified Karnataka districts, cities, taluks, towns & villages."""
+    q = request.args.get("q", "").strip()
+    try:
+        limit = max(1, min(int(request.args.get("limit", 25)), 50))
+    except ValueError:
+        limit = 25
+    results = search_karnataka_locations(q, limit=limit) if q else []
+    return jsonify({
+        "success": True,
+        "query": q,
+        "count": len(results),
+        "results": results,
+    })
+
+
+@mobile_api_bp.route("/donor/location", methods=["GET"])
+@mobile_auth_required
+def mobile_get_donor_location():
+    user = request.mobile_user  # type: ignore[attr-defined]
+    db_ok, _, _ = test_db_connection()
+    if not db_ok:
+        if current_app.config.get("TESTING"):
+            return jsonify({
+                "success": True,
+                "gps_schema_ready": True,
+                "has_location": False,
+                "location_consent": False,
+                "location_updated_at": None,
+                "location_accuracy_m": None,
+            })
+        return jsonify({"success": False, "message": "Database connection offline."}), 503
+    status = Donor.get_gps_location_status(user["id"])
+    return jsonify(_json_safe({"success": True, **status}))
+
+
+@mobile_api_bp.route("/donor/location", methods=["POST"])
+@csrf_exempt
+@mobile_auth_required
+@rate_limit(max_requests=30, window_seconds=60)
+def mobile_save_donor_location():
+    user = request.mobile_user  # type: ignore[attr-defined]
+    data = request.get_json(silent=True) or {}
+    consent = bool(data.get("location_consent", False))
+
+    if not consent:
+        return jsonify({
+            "success": False,
+            "message": "Explicit location consent is required before saving GPS coordinates.",
+        }), 400
+
+    ok_coords, err_coords, lat, lng = validate_coordinates(data.get("latitude"), data.get("longitude"))
+    if not ok_coords or lat is None or lng is None:
+        return jsonify({"success": False, "message": err_coords}), 400
+
+    accuracy_m = None
+    if data.get("accuracy_m") is not None:
+        try:
+            acc = float(data.get("accuracy_m"))
+            if 0 <= acc <= 50000:
+                accuracy_m = acc
+        except (ValueError, TypeError):
+            accuracy_m = None
+
+    city = str(data.get("city") or "").strip() or None
+    district = str(data.get("district") or "").strip() or None
+    village = str(data.get("village") or "").strip() or None
+    state = str(data.get("state") or "").strip() or None
+    pin_code = str(data.get("pin_code") or "").strip() or None
+
+    db_ok, _, _ = test_db_connection()
+    if not db_ok:
+        if current_app.config.get("TESTING"):
+            return jsonify({
+                "success": True,
+                "persisted": True,
+                "location_consent": True,
+                "message": "Approximate GPS location saved (testing mode).",
+            })
+        return jsonify({"success": False, "message": "Database connection offline."}), 503
+
+    donor = Donor.find_by_user_id(user["id"])
+    if not donor:
+        return jsonify({
+            "success": False,
+            "message": "Please complete your donor profile before enabling GPS location sharing.",
+        }), 404
+
+    saved = Donor.update_gps_location(
+        user_id=user["id"],
+        latitude=lat,
+        longitude=lng,
+        location_consent=True,
+        accuracy_m=accuracy_m,
+        city=city,
+        district=district,
+        village=village,
+        state=state,
+        pin_code=pin_code,
+    )
+    if not saved:
+        return jsonify({
+            "success": False,
+            "gps_schema_ready": False,
+            "message": "GPS database columns are not migrated yet. Apply migrations/002_donor_gps_location.sql.",
+        }), 503
+
+    return jsonify({
+        "success": True,
+        "persisted": True,
+        "location_consent": True,
+        "message": "Location saved securely. Only your approximate area is visible to requesters.",
+    })
+
+
+@mobile_api_bp.route("/donor/location", methods=["DELETE"])
+@csrf_exempt
+@mobile_auth_required
+def mobile_delete_donor_location():
+    user = request.mobile_user  # type: ignore[attr-defined]
+    db_ok, _, _ = test_db_connection()
+    if not db_ok:
+        if current_app.config.get("TESTING"):
+            return jsonify({"success": True, "message": "Saved GPS location deleted (testing mode)."})
+        return jsonify({"success": False, "message": "Database connection offline."}), 503
+
+    deleted = Donor.delete_gps_location(user["id"])
+    if not deleted:
+        return jsonify({
+            "success": False,
+            "gps_schema_ready": False,
+            "message": "GPS database columns are not migrated yet.",
+        }), 503
+
+    return jsonify({
+        "success": True,
+        "location_consent": False,
+        "message": "Your saved GPS location has been permanently deleted.",
+    })
+
+
 @mobile_api_bp.route("/donors/search", methods=["GET"])
 def mobile_donor_search():
     blood_group = request.args.get("blood_group", "ALL").strip().upper()
@@ -561,21 +728,55 @@ def mobile_donor_search():
     include_compatible = request.args.get("compatible", "1") in ("1", "true", "on")
     available_only = request.args.get("available_only", "1") in ("1", "true", "on")
 
+    raw_lat = request.args.get("lat")
+    raw_lng = request.args.get("lng")
+    raw_radius = request.args.get("radius_km", "").strip()
+
+    user_lat: Optional[float] = None
+    user_lng: Optional[float] = None
+    if raw_lat is not None and raw_lng is not None and raw_lat.strip() and raw_lng.strip():
+        ok_c, err_c, parsed_lat, parsed_lng = validate_coordinates(raw_lat, raw_lng)
+        if not ok_c:
+            return jsonify({"success": False, "message": err_c, "donors": [], "count": 0}), 400
+        user_lat, user_lng = parsed_lat, parsed_lng
+
+    radius_km: Optional[float] = None
+    if raw_radius:
+        try:
+            r_val = float(raw_radius)
+            if r_val > 0:
+                radius_km = min(r_val, 500.0)
+        except ValueError:
+            return jsonify({"success": False, "message": "Invalid radius_km value."}), 400
+
     search_groups: List[str] = []
     if blood_group and blood_group != "ALL":
         search_groups = get_compatible_donors(blood_group) if include_compatible else [blood_group]
 
     donors: List[Dict[str, Any]] = []
+    gps_schema_ready = False
     db_ok, _, _ = test_db_connection()
 
     if db_ok:
+        gps_schema_ready = Donor.get_gps_schema_support()["gps"]
         donors = Donor.search_privacy_filtered(
             blood_groups=search_groups,
             city=location if location else None,
             available_only=available_only,
             limit=50,
+            user_lat=user_lat,
+            user_lng=user_lng,
+            radius_km=radius_km if not location else None,
         ) or []
-    elif _is_dev_or_test():
+        # If both GPS + radius and location text were sent, apply Haversine radius filter
+        if user_lat is not None and user_lng is not None and radius_km and gps_schema_ready:
+            donors = [
+                d for d in donors
+                if d.get("distance_km") is not None and d["distance_km"] <= radius_km
+            ]
+    elif current_app.config.get("TESTING"):
+        # Strictly automated test suite only — NEVER return fake donors in production
+        gps_schema_ready = True
         donors = [d for d in FALLBACK_DEMO_DONORS if not available_only or d["is_available"]]
         if search_groups:
             donors = [d for d in donors if d["blood_group"] in search_groups]
@@ -590,7 +791,7 @@ def mobile_donor_search():
     else:
         return jsonify({
             "success": False,
-            "message": "Database connection offline. Please try again shortly.",
+            "message": "Database connection offline. Unable to search live donors right now.",
             "donors": [],
             "count": 0,
         }), 503
@@ -600,11 +801,16 @@ def mobile_donor_search():
         "success": True,
         "count": len(sanitized),
         "donors": sanitized,
+        "gps_schema_ready": gps_schema_ready,
+        "match_disclaimer": HOSPITAL_VERIFICATION_DISCLAIMER,
         "query": {
             "blood_group": blood_group,
             "location": location,
             "compatible": include_compatible,
             "available_only": available_only,
+            "lat": user_lat,
+            "lng": user_lng,
+            "radius_km": radius_km,
         },
     })
 
@@ -619,7 +825,7 @@ def mobile_donor_detail(user_id: int):
             return jsonify({"success": False, "message": "Donor not found or not publicly discoverable."}), 404
         return jsonify({"success": True, "donor": _sanitize_donor_public(match)})
 
-    if _is_dev_or_test():
+    if current_app.config.get("TESTING"):
         match = next((d for d in FALLBACK_DEMO_DONORS if int(d["user_id"]) == user_id), None)
         if not match:
             return jsonify({"success": False, "message": "Donor not found."}), 404

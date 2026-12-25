@@ -1,0 +1,2619 @@
+[
+  {
+    "name": "Afzalpur",
+    "type": "Taluk",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.2044,
+    "lng": 76.3578,
+    "aliases": [
+      "Afzalpura"
+    ]
+  },
+  {
+    "name": "Ajjampura",
+    "type": "Town",
+    "district": "Chikkamagaluru",
+    "state": "Karnataka",
+    "lat": 13.7294,
+    "lng": 76.0044,
+    "aliases": []
+  },
+  {
+    "name": "Aland",
+    "type": "Taluk",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.5647,
+    "lng": 76.5689,
+    "aliases": [
+      "Alanda"
+    ]
+  },
+  {
+    "name": "Alnavar",
+    "type": "Town",
+    "district": "Dharwad",
+    "state": "Karnataka",
+    "lat": 15.4292,
+    "lng": 74.7378,
+    "aliases": [
+      "Alnawar"
+    ]
+  },
+  {
+    "name": "Alur",
+    "type": "Taluk",
+    "district": "Hassan",
+    "state": "Karnataka",
+    "lat": 12.9711,
+    "lng": 75.9936,
+    "aliases": [
+      "Aluru"
+    ]
+  },
+  {
+    "name": "Anekal",
+    "type": "Taluk",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.7109,
+    "lng": 77.6947,
+    "aliases": [
+      "Anekallu"
+    ]
+  },
+  {
+    "name": "Ankola",
+    "type": "Taluk",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.6644,
+    "lng": 74.3047,
+    "aliases": []
+  },
+  {
+    "name": "Arkalgud",
+    "type": "Taluk",
+    "district": "Hassan",
+    "state": "Karnataka",
+    "lat": 12.7611,
+    "lng": 76.0586,
+    "aliases": [
+      "Arakalagudu"
+    ]
+  },
+  {
+    "name": "Arsikere",
+    "type": "Town",
+    "district": "Hassan",
+    "state": "Karnataka",
+    "lat": 13.3144,
+    "lng": 76.2564,
+    "aliases": [
+      "Arasikere"
+    ]
+  },
+  {
+    "name": "Athani",
+    "type": "Taluk",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.7274,
+    "lng": 75.0631,
+    "aliases": [
+      "Atani"
+    ]
+  },
+  {
+    "name": "Aurad",
+    "type": "Taluk",
+    "district": "Bidar",
+    "state": "Karnataka",
+    "lat": 18.2508,
+    "lng": 77.4203,
+    "aliases": []
+  },
+  {
+    "name": "Babaleshwar",
+    "type": "Taluk",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 16.6521,
+    "lng": 75.5686,
+    "aliases": [
+      "Babaleshwara"
+    ]
+  },
+  {
+    "name": "Badami",
+    "type": "Town",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 15.9182,
+    "lng": 75.6768,
+    "aliases": [
+      "Vatapi"
+    ]
+  },
+  {
+    "name": "Bagalkote",
+    "type": "District",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 16.1691,
+    "lng": 75.6615,
+    "aliases": [
+      "Bagalkot"
+    ]
+  },
+  {
+    "name": "Bagepalli",
+    "type": "Taluk",
+    "district": "Chikkaballapura",
+    "state": "Karnataka",
+    "lat": 13.7844,
+    "lng": 77.795,
+    "aliases": []
+  },
+  {
+    "name": "Bailhongal",
+    "type": "Taluk",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 15.8147,
+    "lng": 74.8594,
+    "aliases": [
+      "Bailahongala"
+    ]
+  },
+  {
+    "name": "Ballari",
+    "type": "District",
+    "district": "Ballari",
+    "state": "Karnataka",
+    "lat": 15.1394,
+    "lng": 76.9214,
+    "aliases": [
+      "Bellary"
+    ]
+  },
+  {
+    "name": "Bangarapet",
+    "type": "Town",
+    "district": "Kolar",
+    "state": "Karnataka",
+    "lat": 12.9906,
+    "lng": 78.1794,
+    "aliases": [
+      "Bangarapete"
+    ]
+  },
+  {
+    "name": "Bannur",
+    "type": "Town",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.3333,
+    "lng": 76.8639,
+    "aliases": [
+      "Bannuru"
+    ]
+  },
+  {
+    "name": "Bantwal",
+    "type": "Taluk",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.8919,
+    "lng": 75.035,
+    "aliases": [
+      "Bantwala"
+    ]
+  },
+  {
+    "name": "Basavakalyan",
+    "type": "Town",
+    "district": "Bidar",
+    "state": "Karnataka",
+    "lat": 17.8758,
+    "lng": 76.9494,
+    "aliases": [
+      "Basavakalyana"
+    ]
+  },
+  {
+    "name": "Basavana Bagewadi",
+    "type": "Taluk",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 16.575,
+    "lng": 75.9689,
+    "aliases": [
+      "Bagewadi"
+    ]
+  },
+  {
+    "name": "Belagavi",
+    "type": "District",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 15.8497,
+    "lng": 74.4977,
+    "aliases": [
+      "Belgaum",
+      "Belgavi"
+    ]
+  },
+  {
+    "name": "Belthangady",
+    "type": "Taluk",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.9897,
+    "lng": 75.2747,
+    "aliases": [
+      "Beltangadi"
+    ]
+  },
+  {
+    "name": "Belur",
+    "type": "Town",
+    "district": "Hassan",
+    "state": "Karnataka",
+    "lat": 13.1647,
+    "lng": 75.8647,
+    "aliases": [
+      "Beluru"
+    ]
+  },
+  {
+    "name": "Bengaluru",
+    "type": "District",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9716,
+    "lng": 77.5946,
+    "aliases": [
+      "Bangalore",
+      "Bengaluru Urban"
+    ]
+  },
+  {
+    "name": "Bengaluru Rural",
+    "type": "District",
+    "district": "Bengaluru Rural",
+    "state": "Karnataka",
+    "lat": 13.2957,
+    "lng": 77.537,
+    "aliases": [
+      "Bangalore Rural"
+    ]
+  },
+  {
+    "name": "Bhadravathi",
+    "type": "City",
+    "district": "Shivamogga",
+    "state": "Karnataka",
+    "lat": 13.8489,
+    "lng": 75.705,
+    "aliases": [
+      "Bhadravati"
+    ]
+  },
+  {
+    "name": "Bhalki",
+    "type": "Taluk",
+    "district": "Bidar",
+    "state": "Karnataka",
+    "lat": 18.0469,
+    "lng": 77.2119,
+    "aliases": []
+  },
+  {
+    "name": "Bhatkal",
+    "type": "Town",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 13.9875,
+    "lng": 74.5572,
+    "aliases": [
+      "Bhatkala"
+    ]
+  },
+  {
+    "name": "Bidar",
+    "type": "District",
+    "district": "Bidar",
+    "state": "Karnataka",
+    "lat": 17.9104,
+    "lng": 77.5199,
+    "aliases": []
+  },
+  {
+    "name": "Bilagi",
+    "type": "Taluk",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 16.3469,
+    "lng": 75.6194,
+    "aliases": [
+      "Bilgi"
+    ]
+  },
+  {
+    "name": "Brahmavar",
+    "type": "Town",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.4375,
+    "lng": 74.745,
+    "aliases": [
+      "Brahmavara"
+    ]
+  },
+  {
+    "name": "Byadgi",
+    "type": "Taluk",
+    "district": "Haveri",
+    "state": "Karnataka",
+    "lat": 14.675,
+    "lng": 75.4883,
+    "aliases": [
+      "Byadagi"
+    ]
+  },
+  {
+    "name": "Byndoor",
+    "type": "Town",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.8667,
+    "lng": 74.6333,
+    "aliases": [
+      "Bynduru"
+    ]
+  },
+  {
+    "name": "Challakere",
+    "type": "Town",
+    "district": "Chitradurga",
+    "state": "Karnataka",
+    "lat": 14.3167,
+    "lng": 76.65,
+    "aliases": []
+  },
+  {
+    "name": "Chamarajanagara",
+    "type": "District",
+    "district": "Chamarajanagara",
+    "state": "Karnataka",
+    "lat": 11.9261,
+    "lng": 76.9437,
+    "aliases": [
+      "Chamarajanagar",
+      "Chamrajnagar"
+    ]
+  },
+  {
+    "name": "Channagiri",
+    "type": "Taluk",
+    "district": "Davanagere",
+    "state": "Karnataka",
+    "lat": 14.0278,
+    "lng": 75.925,
+    "aliases": []
+  },
+  {
+    "name": "Channapatna",
+    "type": "Town",
+    "district": "Ramanagara",
+    "state": "Karnataka",
+    "lat": 12.6514,
+    "lng": 77.2067,
+    "aliases": [
+      "Channapattana"
+    ]
+  },
+  {
+    "name": "Channarayapatna",
+    "type": "Town",
+    "district": "Hassan",
+    "state": "Karnataka",
+    "lat": 12.9058,
+    "lng": 76.3894,
+    "aliases": []
+  },
+  {
+    "name": "Chikkaballapura",
+    "type": "District",
+    "district": "Chikkaballapura",
+    "state": "Karnataka",
+    "lat": 13.4355,
+    "lng": 77.7315,
+    "aliases": [
+      "Chikballapur",
+      "Chikkaballapur"
+    ]
+  },
+  {
+    "name": "Chikkamagaluru",
+    "type": "District",
+    "district": "Chikkamagaluru",
+    "state": "Karnataka",
+    "lat": 13.3161,
+    "lng": 75.772,
+    "aliases": [
+      "Chikmagalur",
+      "Chikkamagalur"
+    ]
+  },
+  {
+    "name": "Chikkodi",
+    "type": "Taluk",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.4294,
+    "lng": 74.5858,
+    "aliases": [
+      "Chikodi"
+    ]
+  },
+  {
+    "name": "Chincholi",
+    "type": "Taluk",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.4683,
+    "lng": 77.4197,
+    "aliases": []
+  },
+  {
+    "name": "Chintamani",
+    "type": "Town",
+    "district": "Chikkaballapura",
+    "state": "Karnataka",
+    "lat": 13.4017,
+    "lng": 78.055,
+    "aliases": []
+  },
+  {
+    "name": "Chitradurga",
+    "type": "District",
+    "district": "Chitradurga",
+    "state": "Karnataka",
+    "lat": 14.2251,
+    "lng": 76.398,
+    "aliases": []
+  },
+  {
+    "name": "Chittapur",
+    "type": "Taluk",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.1156,
+    "lng": 77.0819,
+    "aliases": [
+      "Chittapura"
+    ]
+  },
+  {
+    "name": "Dakshina Kannada",
+    "type": "District",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.9141,
+    "lng": 74.856,
+    "aliases": [
+      "Mangalore District",
+      "South Canara"
+    ]
+  },
+  {
+    "name": "Dandeli",
+    "type": "City",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 15.2361,
+    "lng": 74.6175,
+    "aliases": []
+  },
+  {
+    "name": "Davanagere",
+    "type": "District",
+    "district": "Davanagere",
+    "state": "Karnataka",
+    "lat": 14.4644,
+    "lng": 75.9218,
+    "aliases": [
+      "Davangere"
+    ]
+  },
+  {
+    "name": "Devadurga",
+    "type": "Taluk",
+    "district": "Raichur",
+    "state": "Karnataka",
+    "lat": 16.42,
+    "lng": 76.9353,
+    "aliases": [
+      "Deodurga"
+    ]
+  },
+  {
+    "name": "Devanahalli",
+    "type": "Town",
+    "district": "Bengaluru Rural",
+    "state": "Karnataka",
+    "lat": 13.2476,
+    "lng": 77.7113,
+    "aliases": []
+  },
+  {
+    "name": "Devar Hippargi",
+    "type": "Town",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 16.7167,
+    "lng": 76.0333,
+    "aliases": [
+      "Devara Hippargi"
+    ]
+  },
+  {
+    "name": "Dharwad",
+    "type": "District",
+    "district": "Dharwad",
+    "state": "Karnataka",
+    "lat": 15.4589,
+    "lng": 75.0078,
+    "aliases": [
+      "Dharwar"
+    ]
+  },
+  {
+    "name": "Doddaballapura",
+    "type": "Town",
+    "district": "Bengaluru Rural",
+    "state": "Karnataka",
+    "lat": 13.2957,
+    "lng": 77.537,
+    "aliases": [
+      "Doddaballapur"
+    ]
+  },
+  {
+    "name": "Ejipura",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9412,
+    "lng": 77.6269,
+    "aliases": []
+  },
+  {
+    "name": "Ekkambi",
+    "type": "Village",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.7167,
+    "lng": 74.8833,
+    "aliases": []
+  },
+  {
+    "name": "Elavala",
+    "type": "Village",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.345,
+    "lng": 76.544,
+    "aliases": [
+      "Yelwala",
+      "Ilavala"
+    ]
+  },
+  {
+    "name": "Electronic City",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.8452,
+    "lng": 77.6602,
+    "aliases": [
+      "E-City"
+    ]
+  },
+  {
+    "name": "Farhatabad",
+    "type": "Village",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.2439,
+    "lng": 76.7839,
+    "aliases": [
+      "Farahattabad"
+    ]
+  },
+  {
+    "name": "Frazer Town",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9968,
+    "lng": 77.613,
+    "aliases": [
+      "Pulikeshi Nagar"
+    ]
+  },
+  {
+    "name": "Gadag",
+    "type": "District",
+    "district": "Gadag",
+    "state": "Karnataka",
+    "lat": 15.4315,
+    "lng": 75.6355,
+    "aliases": [
+      "Gadag-Betageri"
+    ]
+  },
+  {
+    "name": "Gajendragad",
+    "type": "Town",
+    "district": "Gadag",
+    "state": "Karnataka",
+    "lat": 15.7367,
+    "lng": 75.9756,
+    "aliases": [
+      "Gajendragada"
+    ]
+  },
+  {
+    "name": "Gangavathi",
+    "type": "City",
+    "district": "Koppal",
+    "state": "Karnataka",
+    "lat": 15.4319,
+    "lng": 76.5289,
+    "aliases": [
+      "Gangavati"
+    ]
+  },
+  {
+    "name": "Gauribidanur",
+    "type": "Town",
+    "district": "Chikkaballapura",
+    "state": "Karnataka",
+    "lat": 13.6114,
+    "lng": 77.5161,
+    "aliases": [
+      "Gowribidanur"
+    ]
+  },
+  {
+    "name": "Gokak",
+    "type": "City",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.1682,
+    "lng": 74.8239,
+    "aliases": [
+      "Gokaka"
+    ]
+  },
+  {
+    "name": "Gokarna",
+    "type": "Town",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.5479,
+    "lng": 74.3188,
+    "aliases": []
+  },
+  {
+    "name": "Gonikoppal",
+    "type": "Town",
+    "district": "Kodagu",
+    "state": "Karnataka",
+    "lat": 12.1856,
+    "lng": 75.9306,
+    "aliases": [
+      "Gonikoppa"
+    ]
+  },
+  {
+    "name": "Gubbi",
+    "type": "Taluk",
+    "district": "Tumakuru",
+    "state": "Karnataka",
+    "lat": 13.3119,
+    "lng": 76.9417,
+    "aliases": []
+  },
+  {
+    "name": "Guledgudda",
+    "type": "Town",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 16.05,
+    "lng": 75.7833,
+    "aliases": []
+  },
+  {
+    "name": "Gundlupete",
+    "type": "Town",
+    "district": "Chamarajanagara",
+    "state": "Karnataka",
+    "lat": 11.8056,
+    "lng": 76.6889,
+    "aliases": [
+      "Gundlupet"
+    ]
+  },
+  {
+    "name": "Gurmitkal",
+    "type": "Town",
+    "district": "Yadgir",
+    "state": "Karnataka",
+    "lat": 16.8667,
+    "lng": 77.3833,
+    "aliases": [
+      "Gurumitkal"
+    ]
+  },
+  {
+    "name": "Haliyal",
+    "type": "Taluk",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 15.3317,
+    "lng": 74.765,
+    "aliases": []
+  },
+  {
+    "name": "Hampi",
+    "type": "Village",
+    "district": "Vijayanagara",
+    "state": "Karnataka",
+    "lat": 15.335,
+    "lng": 76.46,
+    "aliases": [
+      "Vijayanagara Ruins"
+    ]
+  },
+  {
+    "name": "Hanur",
+    "type": "Taluk",
+    "district": "Chamarajanagara",
+    "state": "Karnataka",
+    "lat": 12.1047,
+    "lng": 77.2917,
+    "aliases": [
+      "Hanuru"
+    ]
+  },
+  {
+    "name": "Harapanahalli",
+    "type": "Taluk",
+    "district": "Vijayanagara",
+    "state": "Karnataka",
+    "lat": 14.7878,
+    "lng": 75.9869,
+    "aliases": []
+  },
+  {
+    "name": "Harihara",
+    "type": "City",
+    "district": "Davanagere",
+    "state": "Karnataka",
+    "lat": 14.5139,
+    "lng": 75.8056,
+    "aliases": [
+      "Harihar"
+    ]
+  },
+  {
+    "name": "Hassan",
+    "type": "District",
+    "district": "Hassan",
+    "state": "Karnataka",
+    "lat": 13.0033,
+    "lng": 76.1004,
+    "aliases": [
+      "Hasana"
+    ]
+  },
+  {
+    "name": "Haveri",
+    "type": "District",
+    "district": "Haveri",
+    "state": "Karnataka",
+    "lat": 14.7951,
+    "lng": 75.3991,
+    "aliases": []
+  },
+  {
+    "name": "Hebbal",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 13.0358,
+    "lng": 77.597,
+    "aliases": []
+  },
+  {
+    "name": "Hebri",
+    "type": "Taluk",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.4578,
+    "lng": 74.9969,
+    "aliases": []
+  },
+  {
+    "name": "Heggadadevankote",
+    "type": "Taluk",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.0833,
+    "lng": 76.3333,
+    "aliases": [
+      "H D Kote",
+      "HD Kote"
+    ]
+  },
+  {
+    "name": "Hesaraghatta",
+    "type": "Village",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 13.1394,
+    "lng": 77.4792,
+    "aliases": []
+  },
+  {
+    "name": "Hirekerur",
+    "type": "Taluk",
+    "district": "Haveri",
+    "state": "Karnataka",
+    "lat": 14.4517,
+    "lng": 75.3886,
+    "aliases": []
+  },
+  {
+    "name": "Hiriyur",
+    "type": "Town",
+    "district": "Chitradurga",
+    "state": "Karnataka",
+    "lat": 13.9439,
+    "lng": 76.6186,
+    "aliases": [
+      "Hiriyuru"
+    ]
+  },
+  {
+    "name": "Holalkere",
+    "type": "Taluk",
+    "district": "Chitradurga",
+    "state": "Karnataka",
+    "lat": 14.0411,
+    "lng": 76.1836,
+    "aliases": []
+  },
+  {
+    "name": "Holenarasipura",
+    "type": "Town",
+    "district": "Hassan",
+    "state": "Karnataka",
+    "lat": 12.785,
+    "lng": 76.2425,
+    "aliases": []
+  },
+  {
+    "name": "Honnali",
+    "type": "Taluk",
+    "district": "Davanagere",
+    "state": "Karnataka",
+    "lat": 14.2367,
+    "lng": 75.6472,
+    "aliases": []
+  },
+  {
+    "name": "Honnavar",
+    "type": "Town",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.2817,
+    "lng": 74.445,
+    "aliases": [
+      "Honavar"
+    ]
+  },
+  {
+    "name": "Hosadurga",
+    "type": "Taluk",
+    "district": "Chitradurga",
+    "state": "Karnataka",
+    "lat": 13.7989,
+    "lng": 76.2869,
+    "aliases": []
+  },
+  {
+    "name": "Hosakote",
+    "type": "Town",
+    "district": "Bengaluru Rural",
+    "state": "Karnataka",
+    "lat": 13.0706,
+    "lng": 77.7983,
+    "aliases": [
+      "Hoskote"
+    ]
+  },
+  {
+    "name": "Hosapete",
+    "type": "City",
+    "district": "Vijayanagara",
+    "state": "Karnataka",
+    "lat": 15.2689,
+    "lng": 76.3909,
+    "aliases": [
+      "Hospet"
+    ]
+  },
+  {
+    "name": "Hubballi",
+    "type": "City",
+    "district": "Dharwad",
+    "state": "Karnataka",
+    "lat": 15.3647,
+    "lng": 75.124,
+    "aliases": [
+      "Hubli",
+      "Hubballi-Dharwad"
+    ]
+  },
+  {
+    "name": "Hukkeri",
+    "type": "Taluk",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.2286,
+    "lng": 74.5975,
+    "aliases": []
+  },
+  {
+    "name": "Humnabad",
+    "type": "Town",
+    "district": "Bidar",
+    "state": "Karnataka",
+    "lat": 17.77,
+    "lng": 77.1292,
+    "aliases": []
+  },
+  {
+    "name": "Hungund",
+    "type": "Taluk",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 16.0667,
+    "lng": 76.0667,
+    "aliases": []
+  },
+  {
+    "name": "Hunsur",
+    "type": "Town",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.3075,
+    "lng": 76.2889,
+    "aliases": [
+      "Hunsuru"
+    ]
+  },
+  {
+    "name": "Ilkal",
+    "type": "Town",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 15.9617,
+    "lng": 76.1211,
+    "aliases": [
+      "Ilakal"
+    ]
+  },
+  {
+    "name": "Indi",
+    "type": "Taluk",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 17.1764,
+    "lng": 75.9553,
+    "aliases": []
+  },
+  {
+    "name": "Indiranagar",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9784,
+    "lng": 77.6408,
+    "aliases": []
+  },
+  {
+    "name": "Itagi",
+    "type": "Village",
+    "district": "Koppal",
+    "state": "Karnataka",
+    "lat": 15.3189,
+    "lng": 76.0178,
+    "aliases": []
+  },
+  {
+    "name": "Jagalur",
+    "type": "Taluk",
+    "district": "Davanagere",
+    "state": "Karnataka",
+    "lat": 14.5217,
+    "lng": 76.3411,
+    "aliases": [
+      "Jagaluru"
+    ]
+  },
+  {
+    "name": "Jamkhandi",
+    "type": "Town",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 16.5036,
+    "lng": 75.2917,
+    "aliases": [
+      "Jamakhandi"
+    ]
+  },
+  {
+    "name": "Jayanagar",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9308,
+    "lng": 77.5838,
+    "aliases": []
+  },
+  {
+    "name": "Jayapura",
+    "type": "Village",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.2267,
+    "lng": 76.5442,
+    "aliases": []
+  },
+  {
+    "name": "Jevargi",
+    "type": "Taluk",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.0111,
+    "lng": 76.7689,
+    "aliases": [
+      "Jewargi"
+    ]
+  },
+  {
+    "name": "Joida",
+    "type": "Taluk",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 15.1667,
+    "lng": 74.4833,
+    "aliases": [
+      "Supa"
+    ]
+  },
+  {
+    "name": "Kadur",
+    "type": "Town",
+    "district": "Chikkamagaluru",
+    "state": "Karnataka",
+    "lat": 13.5553,
+    "lng": 76.0119,
+    "aliases": [
+      "Kaduru"
+    ]
+  },
+  {
+    "name": "Kagwad",
+    "type": "Taluk",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.6953,
+    "lng": 74.7239,
+    "aliases": [
+      "Kagawad"
+    ]
+  },
+  {
+    "name": "Kalaburagi",
+    "type": "District",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.3297,
+    "lng": 76.8343,
+    "aliases": [
+      "Gulbarga"
+    ]
+  },
+  {
+    "name": "Kalghatgi",
+    "type": "Taluk",
+    "district": "Dharwad",
+    "state": "Karnataka",
+    "lat": 15.1847,
+    "lng": 74.9694,
+    "aliases": [
+      "Kalaghatgi"
+    ]
+  },
+  {
+    "name": "Kamalapur",
+    "type": "Town",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.5656,
+    "lng": 77.0017,
+    "aliases": []
+  },
+  {
+    "name": "Kampli",
+    "type": "Town",
+    "district": "Ballari",
+    "state": "Karnataka",
+    "lat": 15.405,
+    "lng": 76.605,
+    "aliases": []
+  },
+  {
+    "name": "Kanakapura",
+    "type": "Town",
+    "district": "Ramanagara",
+    "state": "Karnataka",
+    "lat": 12.5461,
+    "lng": 77.4194,
+    "aliases": []
+  },
+  {
+    "name": "Karatagi",
+    "type": "Town",
+    "district": "Koppal",
+    "state": "Karnataka",
+    "lat": 15.5656,
+    "lng": 76.6164,
+    "aliases": []
+  },
+  {
+    "name": "Karkala",
+    "type": "Town",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.2156,
+    "lng": 74.9967,
+    "aliases": []
+  },
+  {
+    "name": "Karwar",
+    "type": "City",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.8136,
+    "lng": 74.1297,
+    "aliases": [
+      "Karwara"
+    ]
+  },
+  {
+    "name": "Kaup",
+    "type": "Town",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.2264,
+    "lng": 74.7428,
+    "aliases": [
+      "Kapu"
+    ]
+  },
+  {
+    "name": "Kengeri",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9081,
+    "lng": 77.4844,
+    "aliases": []
+  },
+  {
+    "name": "KGF",
+    "type": "City",
+    "district": "Kolar",
+    "state": "Karnataka",
+    "lat": 12.9585,
+    "lng": 78.271,
+    "aliases": [
+      "Kolar Gold Fields",
+      "Robertsonpet"
+    ]
+  },
+  {
+    "name": "Khanapur",
+    "type": "Taluk",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 15.6353,
+    "lng": 74.5094,
+    "aliases": [
+      "Khanapura"
+    ]
+  },
+  {
+    "name": "Kittur",
+    "type": "Town",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 15.6033,
+    "lng": 74.7911,
+    "aliases": [
+      "Kitturu"
+    ]
+  },
+  {
+    "name": "Kodagu",
+    "type": "District",
+    "district": "Kodagu",
+    "state": "Karnataka",
+    "lat": 12.4244,
+    "lng": 75.7382,
+    "aliases": [
+      "Coorg"
+    ]
+  },
+  {
+    "name": "Kolar",
+    "type": "District",
+    "district": "Kolar",
+    "state": "Karnataka",
+    "lat": 13.1367,
+    "lng": 78.1292,
+    "aliases": [
+      "Kolara"
+    ]
+  },
+  {
+    "name": "Kollegala",
+    "type": "Town",
+    "district": "Chamarajanagara",
+    "state": "Karnataka",
+    "lat": 12.1558,
+    "lng": 77.11,
+    "aliases": [
+      "Kollegal"
+    ]
+  },
+  {
+    "name": "Koppa",
+    "type": "Taluk",
+    "district": "Chikkamagaluru",
+    "state": "Karnataka",
+    "lat": 13.5333,
+    "lng": 75.3667,
+    "aliases": []
+  },
+  {
+    "name": "Koppal",
+    "type": "District",
+    "district": "Koppal",
+    "state": "Karnataka",
+    "lat": 15.3547,
+    "lng": 76.1548,
+    "aliases": [
+      "Koppala"
+    ]
+  },
+  {
+    "name": "Koratagere",
+    "type": "Taluk",
+    "district": "Tumakuru",
+    "state": "Karnataka",
+    "lat": 13.5239,
+    "lng": 77.2356,
+    "aliases": []
+  },
+  {
+    "name": "Koteshwara",
+    "type": "Village",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.5917,
+    "lng": 74.6967,
+    "aliases": []
+  },
+  {
+    "name": "Krishnarajanagara",
+    "type": "Town",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.4417,
+    "lng": 76.385,
+    "aliases": [
+      "K R Nagar",
+      "KR Nagar"
+    ]
+  },
+  {
+    "name": "Krishnarajapete",
+    "type": "Taluk",
+    "district": "Mandya",
+    "state": "Karnataka",
+    "lat": 12.6606,
+    "lng": 76.4894,
+    "aliases": [
+      "K R Pet",
+      "KR Pet"
+    ]
+  },
+  {
+    "name": "Kudachi",
+    "type": "Town",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.6258,
+    "lng": 74.8539,
+    "aliases": []
+  },
+  {
+    "name": "Kudligi",
+    "type": "Taluk",
+    "district": "Vijayanagara",
+    "state": "Karnataka",
+    "lat": 14.9044,
+    "lng": 76.3878,
+    "aliases": []
+  },
+  {
+    "name": "Kukke Subramanya",
+    "type": "Village",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.6644,
+    "lng": 75.6167,
+    "aliases": [
+      "Subramanya"
+    ]
+  },
+  {
+    "name": "Kumta",
+    "type": "Town",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.4283,
+    "lng": 74.4178,
+    "aliases": [
+      "Kumata"
+    ]
+  },
+  {
+    "name": "Kundapura",
+    "type": "Town",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.6214,
+    "lng": 74.6908,
+    "aliases": [
+      "Kundapur"
+    ]
+  },
+  {
+    "name": "Kundgol",
+    "type": "Taluk",
+    "district": "Dharwad",
+    "state": "Karnataka",
+    "lat": 15.2569,
+    "lng": 75.2494,
+    "aliases": [
+      "Kundagol"
+    ]
+  },
+  {
+    "name": "Kunigal",
+    "type": "Town",
+    "district": "Tumakuru",
+    "state": "Karnataka",
+    "lat": 13.0236,
+    "lng": 77.0247,
+    "aliases": []
+  },
+  {
+    "name": "Kurugodu",
+    "type": "Town",
+    "district": "Ballari",
+    "state": "Karnataka",
+    "lat": 15.335,
+    "lng": 76.835,
+    "aliases": []
+  },
+  {
+    "name": "Kushalnagar",
+    "type": "Town",
+    "district": "Kodagu",
+    "state": "Karnataka",
+    "lat": 12.4603,
+    "lng": 75.9597,
+    "aliases": [
+      "Kushalanagara"
+    ]
+  },
+  {
+    "name": "Kushtagi",
+    "type": "Taluk",
+    "district": "Koppal",
+    "state": "Karnataka",
+    "lat": 15.7567,
+    "lng": 76.1917,
+    "aliases": []
+  },
+  {
+    "name": "Lakshmeshwar",
+    "type": "Town",
+    "district": "Gadag",
+    "state": "Karnataka",
+    "lat": 15.1333,
+    "lng": 75.4667,
+    "aliases": [
+      "Lakshmeshwara"
+    ]
+  },
+  {
+    "name": "Lingsugur",
+    "type": "Taluk",
+    "district": "Raichur",
+    "state": "Karnataka",
+    "lat": 16.1567,
+    "lng": 76.5194,
+    "aliases": [
+      "Lingasuguru"
+    ]
+  },
+  {
+    "name": "Lokapur",
+    "type": "Village",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 16.1561,
+    "lng": 75.3672,
+    "aliases": []
+  },
+  {
+    "name": "Londa",
+    "type": "Village",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 15.4611,
+    "lng": 74.5189,
+    "aliases": []
+  },
+  {
+    "name": "Maddur",
+    "type": "Town",
+    "district": "Mandya",
+    "state": "Karnataka",
+    "lat": 12.5844,
+    "lng": 77.0439,
+    "aliases": [
+      "Madduru"
+    ]
+  },
+  {
+    "name": "Madhugiri",
+    "type": "Town",
+    "district": "Tumakuru",
+    "state": "Karnataka",
+    "lat": 13.6611,
+    "lng": 77.2117,
+    "aliases": []
+  },
+  {
+    "name": "Madikeri",
+    "type": "City",
+    "district": "Kodagu",
+    "state": "Karnataka",
+    "lat": 12.4244,
+    "lng": 75.7382,
+    "aliases": [
+      "Mercara"
+    ]
+  },
+  {
+    "name": "Magadi",
+    "type": "Town",
+    "district": "Ramanagara",
+    "state": "Karnataka",
+    "lat": 12.9572,
+    "lng": 77.2244,
+    "aliases": []
+  },
+  {
+    "name": "Malavalli",
+    "type": "Town",
+    "district": "Mandya",
+    "state": "Karnataka",
+    "lat": 12.3858,
+    "lng": 77.0583,
+    "aliases": []
+  },
+  {
+    "name": "Malur",
+    "type": "Town",
+    "district": "Kolar",
+    "state": "Karnataka",
+    "lat": 13.0036,
+    "lng": 77.9383,
+    "aliases": [
+      "Maluru"
+    ]
+  },
+  {
+    "name": "Mandya",
+    "type": "District",
+    "district": "Mandya",
+    "state": "Karnataka",
+    "lat": 12.5218,
+    "lng": 76.8951,
+    "aliases": []
+  },
+  {
+    "name": "Mangaluru",
+    "type": "City",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.9141,
+    "lng": 74.856,
+    "aliases": [
+      "Mangalore",
+      "Kudla"
+    ]
+  },
+  {
+    "name": "Manipal",
+    "type": "Town",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.3525,
+    "lng": 74.7868,
+    "aliases": []
+  },
+  {
+    "name": "Manvi",
+    "type": "Taluk",
+    "district": "Raichur",
+    "state": "Karnataka",
+    "lat": 15.9936,
+    "lng": 77.0494,
+    "aliases": [
+      "Maanvi"
+    ]
+  },
+  {
+    "name": "Maski",
+    "type": "Taluk",
+    "district": "Raichur",
+    "state": "Karnataka",
+    "lat": 15.9578,
+    "lng": 76.6578,
+    "aliases": []
+  },
+  {
+    "name": "Molakalmuru",
+    "type": "Taluk",
+    "district": "Chitradurga",
+    "state": "Karnataka",
+    "lat": 14.725,
+    "lng": 76.7439,
+    "aliases": []
+  },
+  {
+    "name": "Moodabidri",
+    "type": "Town",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 13.0694,
+    "lng": 74.9964,
+    "aliases": [
+      "Moodbidri",
+      "Mudabidri"
+    ]
+  },
+  {
+    "name": "Mudalagi",
+    "type": "Town",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.345,
+    "lng": 74.9617,
+    "aliases": [
+      "Mudalgi"
+    ]
+  },
+  {
+    "name": "Muddebihal",
+    "type": "Town",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 16.3375,
+    "lng": 76.1319,
+    "aliases": []
+  },
+  {
+    "name": "Mudhol",
+    "type": "Town",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 16.3292,
+    "lng": 75.2917,
+    "aliases": [
+      "Mudhola"
+    ]
+  },
+  {
+    "name": "Mudigere",
+    "type": "Taluk",
+    "district": "Chikkamagaluru",
+    "state": "Karnataka",
+    "lat": 13.1333,
+    "lng": 75.6333,
+    "aliases": []
+  },
+  {
+    "name": "Mulbagal",
+    "type": "Town",
+    "district": "Kolar",
+    "state": "Karnataka",
+    "lat": 13.1636,
+    "lng": 78.3958,
+    "aliases": [
+      "Mulabagilu"
+    ]
+  },
+  {
+    "name": "Mulki",
+    "type": "Town",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 13.0933,
+    "lng": 74.7939,
+    "aliases": [
+      "Mulky"
+    ]
+  },
+  {
+    "name": "Mundargi",
+    "type": "Taluk",
+    "district": "Gadag",
+    "state": "Karnataka",
+    "lat": 15.2069,
+    "lng": 75.8819,
+    "aliases": []
+  },
+  {
+    "name": "Mundgod",
+    "type": "Taluk",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.9711,
+    "lng": 75.0358,
+    "aliases": []
+  },
+  {
+    "name": "Murudeshwar",
+    "type": "Town",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.0942,
+    "lng": 74.4847,
+    "aliases": [
+      "Murdeshwar"
+    ]
+  },
+  {
+    "name": "Mysuru",
+    "type": "District",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.2958,
+    "lng": 76.6394,
+    "aliases": [
+      "Mysore"
+    ]
+  },
+  {
+    "name": "Nagamangala",
+    "type": "Taluk",
+    "district": "Mandya",
+    "state": "Karnataka",
+    "lat": 12.8211,
+    "lng": 76.7575,
+    "aliases": []
+  },
+  {
+    "name": "Nanjangud",
+    "type": "Town",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.1186,
+    "lng": 76.68,
+    "aliases": [
+      "Nanjangudu"
+    ]
+  },
+  {
+    "name": "Narasimharajapura",
+    "type": "Taluk",
+    "district": "Chikkamagaluru",
+    "state": "Karnataka",
+    "lat": 13.6139,
+    "lng": 75.515,
+    "aliases": [
+      "N R Pura",
+      "NR Pura"
+    ]
+  },
+  {
+    "name": "Nargund",
+    "type": "Town",
+    "district": "Gadag",
+    "state": "Karnataka",
+    "lat": 15.7222,
+    "lng": 75.3889,
+    "aliases": [
+      "Naragunda"
+    ]
+  },
+  {
+    "name": "Navalgund",
+    "type": "Taluk",
+    "district": "Dharwad",
+    "state": "Karnataka",
+    "lat": 15.5653,
+    "lng": 75.3578,
+    "aliases": [
+      "Navalagunda"
+    ]
+  },
+  {
+    "name": "Nelamangala",
+    "type": "Town",
+    "district": "Bengaluru Rural",
+    "state": "Karnataka",
+    "lat": 13.0994,
+    "lng": 77.3928,
+    "aliases": []
+  },
+  {
+    "name": "Nidagundi",
+    "type": "Town",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 16.34,
+    "lng": 75.95,
+    "aliases": []
+  },
+  {
+    "name": "Nipani",
+    "type": "City",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.3978,
+    "lng": 74.3822,
+    "aliases": [
+      "Nippani"
+    ]
+  },
+  {
+    "name": "Nitte",
+    "type": "Village",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.1833,
+    "lng": 74.9333,
+    "aliases": []
+  },
+  {
+    "name": "Okalipuram",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9817,
+    "lng": 77.5625,
+    "aliases": []
+  },
+  {
+    "name": "Oorgaum",
+    "type": "Locality",
+    "district": "Kolar",
+    "state": "Karnataka",
+    "lat": 12.9617,
+    "lng": 78.2683,
+    "aliases": [
+      "Oorgam",
+      "KGF Oorgaum"
+    ]
+  },
+  {
+    "name": "Padubidri",
+    "type": "Town",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.1394,
+    "lng": 74.7697,
+    "aliases": []
+  },
+  {
+    "name": "Pandavapura",
+    "type": "Taluk",
+    "district": "Mandya",
+    "state": "Karnataka",
+    "lat": 12.495,
+    "lng": 76.6667,
+    "aliases": []
+  },
+  {
+    "name": "Pavagada",
+    "type": "Taluk",
+    "district": "Tumakuru",
+    "state": "Karnataka",
+    "lat": 14.1,
+    "lng": 77.28,
+    "aliases": []
+  },
+  {
+    "name": "Peenya",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 13.0285,
+    "lng": 77.5197,
+    "aliases": []
+  },
+  {
+    "name": "Periyapatna",
+    "type": "Taluk",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.3375,
+    "lng": 76.0989,
+    "aliases": [
+      "Piriyapatna"
+    ]
+  },
+  {
+    "name": "Ponnampet",
+    "type": "Taluk",
+    "district": "Kodagu",
+    "state": "Karnataka",
+    "lat": 12.1444,
+    "lng": 75.9378,
+    "aliases": []
+  },
+  {
+    "name": "Puttur",
+    "type": "City",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.7594,
+    "lng": 75.2069,
+    "aliases": [
+      "Putturu"
+    ]
+  },
+  {
+    "name": "Rabkavi Banhatti",
+    "type": "City",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 16.4733,
+    "lng": 75.1111,
+    "aliases": [
+      "Banhatti",
+      "Rabkavi"
+    ]
+  },
+  {
+    "name": "Raibag",
+    "type": "Taluk",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.4894,
+    "lng": 74.7775,
+    "aliases": [
+      "Raybag"
+    ]
+  },
+  {
+    "name": "Raichur",
+    "type": "District",
+    "district": "Raichur",
+    "state": "Karnataka",
+    "lat": 16.212,
+    "lng": 77.3439,
+    "aliases": [
+      "Raichuru"
+    ]
+  },
+  {
+    "name": "Rajajinagar",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9982,
+    "lng": 77.553,
+    "aliases": []
+  },
+  {
+    "name": "Ramanagara",
+    "type": "District",
+    "district": "Ramanagara",
+    "state": "Karnataka",
+    "lat": 12.7159,
+    "lng": 77.2814,
+    "aliases": [
+      "Ramanagaram"
+    ]
+  },
+  {
+    "name": "Ramdurg",
+    "type": "Taluk",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 15.9447,
+    "lng": 75.2975,
+    "aliases": [
+      "Ramadurga"
+    ]
+  },
+  {
+    "name": "Ranebennur",
+    "type": "City",
+    "district": "Haveri",
+    "state": "Karnataka",
+    "lat": 14.6203,
+    "lng": 75.6225,
+    "aliases": [
+      "Ranebennuru"
+    ]
+  },
+  {
+    "name": "Ron",
+    "type": "Taluk",
+    "district": "Gadag",
+    "state": "Karnataka",
+    "lat": 15.6994,
+    "lng": 75.735,
+    "aliases": [
+      "Rona"
+    ]
+  },
+  {
+    "name": "Sagar",
+    "type": "City",
+    "district": "Shivamogga",
+    "state": "Karnataka",
+    "lat": 14.167,
+    "lng": 75.0403,
+    "aliases": [
+      "Sagara"
+    ]
+  },
+  {
+    "name": "Sakleshpur",
+    "type": "Town",
+    "district": "Hassan",
+    "state": "Karnataka",
+    "lat": 12.9428,
+    "lng": 75.7867,
+    "aliases": [
+      "Sakleshpura"
+    ]
+  },
+  {
+    "name": "Sandur",
+    "type": "Taluk",
+    "district": "Ballari",
+    "state": "Karnataka",
+    "lat": 15.0875,
+    "lng": 76.5444,
+    "aliases": [
+      "Sanduru"
+    ]
+  },
+  {
+    "name": "Sankeshwar",
+    "type": "Town",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 16.2564,
+    "lng": 74.4822,
+    "aliases": [
+      "Sankeshwara"
+    ]
+  },
+  {
+    "name": "Sathanur",
+    "type": "Village",
+    "district": "Ramanagara",
+    "state": "Karnataka",
+    "lat": 12.4414,
+    "lng": 77.35,
+    "aliases": []
+  },
+  {
+    "name": "Savadatti",
+    "type": "Town",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 15.7753,
+    "lng": 75.1167,
+    "aliases": [
+      "Saundatti",
+      "Yellamma Gudda"
+    ]
+  },
+  {
+    "name": "Savanur",
+    "type": "Taluk",
+    "district": "Haveri",
+    "state": "Karnataka",
+    "lat": 14.9722,
+    "lng": 75.3411,
+    "aliases": [
+      "Savanuru"
+    ]
+  },
+  {
+    "name": "Sedam",
+    "type": "Taluk",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.1778,
+    "lng": 77.2869,
+    "aliases": []
+  },
+  {
+    "name": "Shahabad",
+    "type": "Town",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.1292,
+    "lng": 76.9383,
+    "aliases": []
+  },
+  {
+    "name": "Shahapur",
+    "type": "Town",
+    "district": "Yadgir",
+    "state": "Karnataka",
+    "lat": 16.7,
+    "lng": 76.8439,
+    "aliases": [
+      "Shahapura"
+    ]
+  },
+  {
+    "name": "Shiggaon",
+    "type": "Taluk",
+    "district": "Haveri",
+    "state": "Karnataka",
+    "lat": 14.9917,
+    "lng": 75.225,
+    "aliases": []
+  },
+  {
+    "name": "Shikaripura",
+    "type": "Town",
+    "district": "Shivamogga",
+    "state": "Karnataka",
+    "lat": 14.27,
+    "lng": 75.3567,
+    "aliases": [
+      "Shikaripur"
+    ]
+  },
+  {
+    "name": "Shirahatti",
+    "type": "Taluk",
+    "district": "Gadag",
+    "state": "Karnataka",
+    "lat": 15.2333,
+    "lng": 75.5833,
+    "aliases": []
+  },
+  {
+    "name": "Shivamogga",
+    "type": "District",
+    "district": "Shivamogga",
+    "state": "Karnataka",
+    "lat": 13.9299,
+    "lng": 75.5681,
+    "aliases": [
+      "Shimoga"
+    ]
+  },
+  {
+    "name": "Shorapur",
+    "type": "Town",
+    "district": "Yadgir",
+    "state": "Karnataka",
+    "lat": 16.5208,
+    "lng": 76.7575,
+    "aliases": [
+      "Surpur"
+    ]
+  },
+  {
+    "name": "Shravanabelagola",
+    "type": "Town",
+    "district": "Hassan",
+    "state": "Karnataka",
+    "lat": 12.8578,
+    "lng": 76.4864,
+    "aliases": []
+  },
+  {
+    "name": "Siddapur",
+    "type": "Taluk",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.3436,
+    "lng": 74.8894,
+    "aliases": [
+      "Siddapura"
+    ]
+  },
+  {
+    "name": "Sidlaghatta",
+    "type": "Town",
+    "district": "Chikkaballapura",
+    "state": "Karnataka",
+    "lat": 13.3894,
+    "lng": 77.8644,
+    "aliases": [
+      "Shidlaghatta"
+    ]
+  },
+  {
+    "name": "Sindagi",
+    "type": "Taluk",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 16.9158,
+    "lng": 76.2356,
+    "aliases": []
+  },
+  {
+    "name": "Sindhanur",
+    "type": "City",
+    "district": "Raichur",
+    "state": "Karnataka",
+    "lat": 15.7753,
+    "lng": 76.7567,
+    "aliases": [
+      "Sindhanuru"
+    ]
+  },
+  {
+    "name": "Sira",
+    "type": "Town",
+    "district": "Tumakuru",
+    "state": "Karnataka",
+    "lat": 13.7417,
+    "lng": 76.9056,
+    "aliases": []
+  },
+  {
+    "name": "Sirsi",
+    "type": "City",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.6195,
+    "lng": 74.8354,
+    "aliases": []
+  },
+  {
+    "name": "Siruguppa",
+    "type": "Taluk",
+    "district": "Ballari",
+    "state": "Karnataka",
+    "lat": 15.6361,
+    "lng": 76.8975,
+    "aliases": []
+  },
+  {
+    "name": "Somwarpet",
+    "type": "Taluk",
+    "district": "Kodagu",
+    "state": "Karnataka",
+    "lat": 12.5964,
+    "lng": 75.8478,
+    "aliases": [
+      "Somawarapete"
+    ]
+  },
+  {
+    "name": "Soraba",
+    "type": "Taluk",
+    "district": "Shivamogga",
+    "state": "Karnataka",
+    "lat": 14.3833,
+    "lng": 75.1,
+    "aliases": [
+      "Sorab"
+    ]
+  },
+  {
+    "name": "Sringeri",
+    "type": "Taluk",
+    "district": "Chikkamagaluru",
+    "state": "Karnataka",
+    "lat": 13.4167,
+    "lng": 75.25,
+    "aliases": []
+  },
+  {
+    "name": "Srirangapatna",
+    "type": "Town",
+    "district": "Mandya",
+    "state": "Karnataka",
+    "lat": 12.4237,
+    "lng": 76.6829,
+    "aliases": [
+      "Seringapatam"
+    ]
+  },
+  {
+    "name": "Sullia",
+    "type": "Taluk",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.5617,
+    "lng": 75.39,
+    "aliases": [
+      "Sulya"
+    ]
+  },
+  {
+    "name": "Surathkal",
+    "type": "Town",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.9896,
+    "lng": 74.8037,
+    "aliases": [
+      "Suratkal"
+    ]
+  },
+  {
+    "name": "T. Narasipura",
+    "type": "Taluk",
+    "district": "Mysuru",
+    "state": "Karnataka",
+    "lat": 12.2119,
+    "lng": 76.9036,
+    "aliases": [
+      "Tirumakudal Narsipur",
+      "T Narasipura"
+    ]
+  },
+  {
+    "name": "Talikota",
+    "type": "Town",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 16.475,
+    "lng": 76.3167,
+    "aliases": [
+      "Talikoti"
+    ]
+  },
+  {
+    "name": "Tarikere",
+    "type": "Town",
+    "district": "Chikkamagaluru",
+    "state": "Karnataka",
+    "lat": 13.7117,
+    "lng": 75.815,
+    "aliases": []
+  },
+  {
+    "name": "Tekkalakote",
+    "type": "Town",
+    "district": "Ballari",
+    "state": "Karnataka",
+    "lat": 15.5333,
+    "lng": 76.8833,
+    "aliases": []
+  },
+  {
+    "name": "Terdal",
+    "type": "Town",
+    "district": "Bagalkote",
+    "state": "Karnataka",
+    "lat": 16.4944,
+    "lng": 75.05,
+    "aliases": []
+  },
+  {
+    "name": "Thirthahalli",
+    "type": "Taluk",
+    "district": "Shivamogga",
+    "state": "Karnataka",
+    "lat": 13.6889,
+    "lng": 75.245,
+    "aliases": [
+      "Tirthahalli"
+    ]
+  },
+  {
+    "name": "Tikota",
+    "type": "Taluk",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 16.8439,
+    "lng": 75.5244,
+    "aliases": []
+  },
+  {
+    "name": "Tilakwadi",
+    "type": "Locality",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 15.838,
+    "lng": 74.5045,
+    "aliases": []
+  },
+  {
+    "name": "Tiptur",
+    "type": "Town",
+    "district": "Tumakuru",
+    "state": "Karnataka",
+    "lat": 13.2564,
+    "lng": 76.4772,
+    "aliases": [
+      "Tipturu"
+    ]
+  },
+  {
+    "name": "Tumakuru",
+    "type": "District",
+    "district": "Tumakuru",
+    "state": "Karnataka",
+    "lat": 13.3379,
+    "lng": 77.1173,
+    "aliases": [
+      "Tumkur"
+    ]
+  },
+  {
+    "name": "Turuvekere",
+    "type": "Taluk",
+    "district": "Tumakuru",
+    "state": "Karnataka",
+    "lat": 13.1667,
+    "lng": 76.6667,
+    "aliases": []
+  },
+  {
+    "name": "Udupi",
+    "type": "District",
+    "district": "Udupi",
+    "state": "Karnataka",
+    "lat": 13.3409,
+    "lng": 74.7421,
+    "aliases": []
+  },
+  {
+    "name": "Ujire",
+    "type": "Village",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.9964,
+    "lng": 75.3311,
+    "aliases": []
+  },
+  {
+    "name": "Ulavi",
+    "type": "Village",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 15.0067,
+    "lng": 74.525,
+    "aliases": []
+  },
+  {
+    "name": "Ullal",
+    "type": "City",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.8056,
+    "lng": 74.8556,
+    "aliases": [
+      "Ullala"
+    ]
+  },
+  {
+    "name": "Uttara Kannada",
+    "type": "District",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.8136,
+    "lng": 74.1297,
+    "aliases": [
+      "North Canara",
+      "Karwar District"
+    ]
+  },
+  {
+    "name": "Varthur",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9406,
+    "lng": 77.7469,
+    "aliases": []
+  },
+  {
+    "name": "Vijayanagara",
+    "type": "District",
+    "district": "Vijayanagara",
+    "state": "Karnataka",
+    "lat": 15.2689,
+    "lng": 76.3909,
+    "aliases": [
+      "Hospet District"
+    ]
+  },
+  {
+    "name": "Vijayapura",
+    "type": "District",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 16.8302,
+    "lng": 75.71,
+    "aliases": [
+      "Bijapur"
+    ]
+  },
+  {
+    "name": "Vijayapura Town",
+    "type": "Town",
+    "district": "Bengaluru Rural",
+    "state": "Karnataka",
+    "lat": 13.2975,
+    "lng": 77.8,
+    "aliases": []
+  },
+  {
+    "name": "Virajpet",
+    "type": "Taluk",
+    "district": "Kodagu",
+    "state": "Karnataka",
+    "lat": 12.1956,
+    "lng": 75.8042,
+    "aliases": [
+      "Virajpete"
+    ]
+  },
+  {
+    "name": "Vittal",
+    "type": "Town",
+    "district": "Dakshina Kannada",
+    "state": "Karnataka",
+    "lat": 12.765,
+    "lng": 75.0989,
+    "aliases": [
+      "Vitla"
+    ]
+  },
+  {
+    "name": "Wadgera",
+    "type": "Taluk",
+    "district": "Yadgir",
+    "state": "Karnataka",
+    "lat": 16.5889,
+    "lng": 77.0811,
+    "aliases": []
+  },
+  {
+    "name": "Wadi",
+    "type": "Town",
+    "district": "Kalaburagi",
+    "state": "Karnataka",
+    "lat": 17.0533,
+    "lng": 76.9936,
+    "aliases": []
+  },
+  {
+    "name": "Whitefield",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 12.9698,
+    "lng": 77.7499,
+    "aliases": []
+  },
+  {
+    "name": "Yadgir",
+    "type": "District",
+    "district": "Yadgir",
+    "state": "Karnataka",
+    "lat": 16.77,
+    "lng": 77.1376,
+    "aliases": [
+      "Yadagiri"
+    ]
+  },
+  {
+    "name": "Yaragatti",
+    "type": "Taluk",
+    "district": "Belagavi",
+    "state": "Karnataka",
+    "lat": 15.9675,
+    "lng": 75.0258,
+    "aliases": []
+  },
+  {
+    "name": "Yelahanka",
+    "type": "Locality",
+    "district": "Bengaluru Urban",
+    "state": "Karnataka",
+    "lat": 13.1007,
+    "lng": 77.5963,
+    "aliases": []
+  },
+  {
+    "name": "Yelandur",
+    "type": "Taluk",
+    "district": "Chamarajanagara",
+    "state": "Karnataka",
+    "lat": 12.0489,
+    "lng": 77.0289,
+    "aliases": [
+      "Yelanduru"
+    ]
+  },
+  {
+    "name": "Yelburga",
+    "type": "Taluk",
+    "district": "Koppal",
+    "state": "Karnataka",
+    "lat": 15.6194,
+    "lng": 76.0111,
+    "aliases": [
+      "Yelaburga"
+    ]
+  },
+  {
+    "name": "Yellapur",
+    "type": "Taluk",
+    "district": "Uttara Kannada",
+    "state": "Karnataka",
+    "lat": 14.9639,
+    "lng": 74.7117,
+    "aliases": [
+      "Yellapura"
+    ]
+  },
+  {
+    "name": "Zalaki",
+    "type": "Village",
+    "district": "Vijayapura",
+    "state": "Karnataka",
+    "lat": 17.2786,
+    "lng": 75.8406,
+    "aliases": []
+  }
+]

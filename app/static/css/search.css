@@ -163,6 +163,84 @@
 }
 
 /* ------------------------------------------------------------------------------
+   2B. A-Z LOCATION AUTOCOMPLETE DROPDOWN
+   ------------------------------------------------------------------------------ */
+.ll-ac-wrap {
+    position: relative;
+}
+
+.ll-ac-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 950;
+    background: var(--color-white, #FFFFFF);
+    border: 1.5px solid var(--color-border, #E2E8F0);
+    border-radius: var(--radius-md, 10px);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    max-height: 290px;
+    overflow-y: auto;
+    display: none;
+}
+
+.ll-ac-dropdown.open {
+    display: block;
+}
+
+.ll-ac-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.9rem;
+    cursor: pointer;
+    border-bottom: 1px solid var(--color-border, #F1F5F9);
+    transition: background-color 0.12s ease;
+    text-align: left;
+}
+
+.ll-ac-item:last-child {
+    border-bottom: none;
+}
+
+.ll-ac-item:hover,
+.ll-ac-item.active {
+    background-color: var(--color-primary-50, #FFEBEE);
+}
+
+.ll-ac-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--color-secondary, #172B4D);
+}
+
+.ll-ac-meta {
+    font-size: 0.75rem;
+    color: var(--color-text-subtle, #475569);
+    margin-top: 1px;
+}
+
+.ll-ac-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--color-primary, #C62828);
+    background: var(--color-primary-50, #FFEBEE);
+    border: 1px solid var(--color-primary-200, #EF9A9A);
+    border-radius: 999px;
+    padding: 0.12rem 0.5rem;
+    white-space: nowrap;
+}
+
+.ll-ac-empty {
+    padding: 0.95rem 1rem;
+    font-size: 0.875rem;
+    color: var(--color-text-subtle, #475569);
+    text-align: center;
+    font-weight: 500;
+}
+
+/* ------------------------------------------------------------------------------
    3. LOADING ANIMATION STATE
    ------------------------------------------------------------------------------ */
 .search-loading-state {

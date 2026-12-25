@@ -15,6 +15,11 @@ from app.models.message import ContactMessage
 from app.models.notification import Notification
 from app.models.user import User
 from app.services.matching_service import get_compatible_donors
+from app.services.location_service import (
+    HOSPITAL_VERIFICATION_DISCLAIMER,
+    search_karnataka_locations,
+    validate_coordinates,
+)
 from app.services.donor_service import check_eligibility, DONOR_SCREENING_QUESTIONS
 from app.services.auth_service import login_user
 from app.services.security import rate_limit, validate_email, validate_phone, validate_password_strength
@@ -143,6 +148,24 @@ def find_donors():
     include_compatible = request.args.get("compatible", "1") in ("1", "true", "on")
     available_only = request.args.get("available_only", "1") in ("1", "true", "on")
 
+    raw_lat = request.args.get("lat", "").strip()
+    raw_lng = request.args.get("lng", "").strip()
+    raw_radius = request.args.get("radius_km", "").strip()
+    user_lat = None
+    user_lng = None
+    if raw_lat and raw_lng:
+        ok_c, _, parsed_lat, parsed_lng = validate_coordinates(raw_lat, raw_lng)
+        if ok_c:
+            user_lat, user_lng = parsed_lat, parsed_lng
+    radius_km = None
+    if raw_radius:
+        try:
+            r_val = float(raw_radius)
+            if r_val > 0:
+                radius_km = min(r_val, 500.0)
+        except ValueError:
+            radius_km = None
+
     # Determine blood groups to match
     search_groups = []
     if blood_group and blood_group != "ALL":
@@ -159,8 +182,17 @@ def find_donors():
             blood_groups=search_groups,
             city=location if location else None,
             available_only=available_only,
-            limit=50
+            limit=50,
+            user_lat=user_lat,
+            user_lng=user_lng,
+            radius_km=radius_km if not location else None,
         )
+        if user_lat is not None and user_lng is not None and radius_km:
+            if any(d.get("distance_km") is not None for d in donors):
+                donors = [
+                    d for d in donors
+                    if d.get("distance_km") is not None and d["distance_km"] <= radius_km
+                ]
     elif current_app.config.get("TESTING") or os.getenv("FLASK_ENV") == "development":
         donors = [d for d in FALLBACK_DEMO_DONORS if not available_only or d["is_available"]]
         if search_groups:
@@ -184,11 +216,15 @@ def find_donors():
             "success": True,
             "count": len(donors),
             "donors": donors,
+            "match_disclaimer": HOSPITAL_VERIFICATION_DISCLAIMER,
             "query": {
                 "blood_group": blood_group,
                 "location": location,
                 "compatible": include_compatible,
-                "available_only": available_only
+                "available_only": available_only,
+                "lat": user_lat,
+                "lng": user_lng,
+                "radius_km": radius_km,
             }
         })
 
@@ -366,6 +402,23 @@ def api_auth_logout():
 def api_donors_search():
     """Alias for donor search API."""
     return find_donors()
+
+
+@public_bp.route("/api/locations/autocomplete")
+def api_locations_autocomplete():
+    """Fast A-Z autocomplete over verified Karnataka districts, cities, taluks, towns & villages."""
+    q = request.args.get("q", "").strip()
+    try:
+        limit = max(1, min(int(request.args.get("limit", 25)), 50))
+    except ValueError:
+        limit = 25
+    results = search_karnataka_locations(q, limit=limit) if q else []
+    return jsonify({
+        "success": True,
+        "query": q,
+        "count": len(results),
+        "results": results,
+    })
 
 
 @public_bp.route("/api/profile", methods=["POST"])

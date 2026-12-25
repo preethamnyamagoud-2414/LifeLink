@@ -49,4 +49,4 @@ desktop.ini
 logs/
 
 # LifeLink local data (users, requests)
-data/
+/data/
